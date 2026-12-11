@@ -11,9 +11,8 @@ Laporan Final Project Praktikum Sistem Mikroprosesor dan Sistem Tertanam 2026/20
 | No | Nama Lengkap | NRP |
 | :---: | :--- | :---: |
 | 1 | Nicholas Benaya | 5024241050 |
-| 2 | `[ISI NAMA LENGKAP ANGGOTA 2]` | `[ISI NRP]` |
-| 3 | `[ISI NAMA LENGKAP ANGGOTA 3]` | `[ISI NRP]` |
-| 4 | `[ISI NAMA LENGKAP ANGGOTA 4 JIKA ADA]` | `[ISI NRP]` |
+| 2 | Jeff Rehobot Hasian Lumban Gaol | 5024241073 |
+
 
 ---
 
