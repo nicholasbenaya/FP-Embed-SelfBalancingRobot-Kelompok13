@@ -13,7 +13,6 @@ Laporan Final Project Praktikum Sistem Mikroprosesor dan Sistem Tertanam 2026/20
 | 1 | Nicholas Benaya | 5024241050 |
 | 2 | Jeff Rehobot Hasian Lumban Gaol | 5024241073 |
 
-
 ---
 
 ## 2. Latar Belakang dan Tujuan
@@ -38,19 +37,18 @@ Sasis robot dibangun dengan model menara tiga tingkat (*sandwich deck*) hasil ce
 
 ### Tabel Komponen Aktual (BOM)
 
-| No | Komponen Aktual | Spesifikasi Singkat | Sumber | Jumlah | Biaya Riil (Rp) |
-| :---: | :--- | :--- | :--- | :---: | :---: |
-| 1 | Mikrokontroler | `ESP32 DevKit V1` *(utama; cadangan pribadi: `ESP32-S3-DevKitC-1`)* | Pinjaman Lab B401 | 1 unit | 0 (Pinjam Lab) |
-| 2 | Sensor IMU | Modul `MPU6500` (6-axis Accelerometer & Gyroscope, I2C `0x68`, `WHO_AM_I 0x70`) | Pinjaman Lab B401 | 1 unit | 0 (Pinjam Lab) |
-| 3 | Motor DC + Encoder | `JGA25-370` 12V Metal Gearbox `1000 RPM` + Quadrature Hall Encoder 6-pin | Pinjaman Lab B401 | 2 unit | 0 (Pinjam Lab) |
-| 4 | Motor Driver | `L298N` Dual H-Bridge *(firmware juga mendukung `TB6612FNG` bila diganti)* | Pinjaman Lab B401 | 1 unit | 0 (Pinjam Lab) |
-| 5 | Roda & Coupling | Roda karet `65 mm` + Hex Brass Coupling lubang as `4 mm` | Beli Mandiri | 2 set | `[ISI BIAYA RIIL]` |
-| 6 | Baterai & Charger | `3x Baterai 18650` dirangkai seri (`11.1V` nominal / `12.6V` penuh) + Holder + Charger 18650 | Beli Mandiri | 1 set | `[ISI BIAYA RIIL]` |
-| 7 | Regulator Daya Logika | Step-Down Buck Converter `LM2596` (dikalibrasi output `5.00V`) | Beli Mandiri | 2 pcs *(1 pakai, 1 cadangan)* | `[ISI BIAYA RIIL]` |
-| 8 | Sasis 3D Print | 3 Deck (`base_deck`, `middle_pcb_deck`, `top_battery_deck`) + `2x jga25_motor_bracket` (PLA, Creality Ender-3 V3) | 3D Printer Bunker | 1 set | `[ISI BIAYA RIIL / 0]` |
-| 9 | Spacer & Baut M3 | Spacer kuningan M3 `50 mm` (12 pcs; 8 dipakai) + Baut `M3 x 10 mm` + Mur M3 | Beli Mandiri | 1 set | `[ISI BIAYA RIIL]` |
-| 10 | PCB, Proteksi, & Kabel | Perfboard `7x9 cm` (2 pcs), Pin Female Header 1x40 (4 strip), Elko `1000uF/25V` (2 pcs), Saklar `I/O` 2-pin (2 pcs), Kabel Jumper M-F & F-F, Kabel daya 1 m, Double Tape, Cable Ties | Beli Mandiri | 1 paket | `[ISI BIAYA RIIL]` |
-| **Total** | | | | | **`[ISI TOTAL BIAYA RIIL]`** |
+| No | Komponen Aktual | Spesifikasi Singkat | Sumber | Jumlah |
+| :---: | :--- | :--- | :--- | :---: |
+| 1 | Mikrokontroler | `ESP32 DevKit V1` *(utama; cadangan pribadi: `ESP32-S3-DevKitC-1`)* | Pinjaman Lab B401 | 1 unit |
+| 2 | Sensor IMU | Modul `MPU6500` (6-axis Accelerometer & Gyroscope, I2C `0x68`, `WHO_AM_I 0x70`) | Pinjaman Lab B401 | 1 unit |
+| 3 | Motor DC + Encoder | `JGA25-370` 12V Metal Gearbox `1000 RPM` + Quadrature Hall Encoder 6-pin | Pinjaman Lab B401 | 2 unit |
+| 4 | Motor Driver | `L298N` Dual H-Bridge *(firmware juga mendukung `TB6612FNG` bila diganti)* | Pinjaman Lab B401 | 1 unit |
+| 5 | Roda & Coupling | Roda karet `65 mm` + Hex Brass Coupling lubang as `4 mm` | Beli Mandiri | 2 set |
+| 6 | Baterai & Charger | `3x Baterai 18650` dirangkai seri (`11.1V` nominal / `12.6V` penuh) + Holder + Charger 18650 | Beli Mandiri | 1 set |
+| 7 | Regulator Daya Logika | Step-Down Buck Converter `LM2596` (dikalibrasi output `5.00V`) | Beli Mandiri | 2 pcs *(1 pakai, 1 cadangan)* |
+| 8 | Sasis 3D Print | 3 Deck (`base_deck`, `middle_pcb_deck`, `top_battery_deck`) + `2x jga25_motor_bracket` (PLA, Creality Ender-3 V3) | 3D Printer Bunker | 1 set |
+| 9 | Spacer & Baut M3 | Spacer kuningan M3 `50 mm` (12 pcs; 8 dipakai) + Baut `M3 x 10 mm` + Mur M3 | Beli Mandiri | 1 set |
+| 10 | PCB, Proteksi, & Kabel | Perfboard `7x9 cm` (2 pcs), Pin Female Header 1x40 (4 strip), Elko `1000uF/25V` (2 pcs), Saklar `I/O` 2-pin (2 pcs), Kabel Jumper M-F & F-F, Kabel daya 1 m, Double Tape, Cable Ties | Beli Mandiri | 1 paket |
 
 ---
 
@@ -87,7 +85,7 @@ flowchart TD
     ESP -->|"Pin 3V3 Bersih"| ENC_VCC["Encoder Kiri & Kanan (Kabel Biru VCC 3.3V)"]
 ```
 
-*(Skematik wiring detail format gambar dapat diekspor langsung ke `assets/skematik_wiring.png` melalui menu Unduh PNG di simulator lokal, lalu foto rakitan fisik ditambahkan ke folder `assets/`).*
+*(Gambar skematik wiring detail dan foto rakitan fisik ditempatkan di folder `assets/`).*
 
 ### 4.c. Tabel Pinout (Sesuai `src/config.h`)
 
