@@ -142,27 +142,21 @@ Suku turunan menggunakan laju sudut gyroscope bebas-bias ($\omega_{\text{gyro}}$
 - **`Kp Encoder` (`velKp`):** `[ISI NILAI]`
 
 ---
-
 ## 6. Hasil Pengujian dan Data Eksperimen
 
-### 6.a. Grafik Serial Plotter
-- **Perbandingan Sudut Raw Accelerometer vs Complementary vs Kalman Filter:**
-  `[ISI GAMBAR: ![Perbandingan Filter IMU](assets/serial_plotter_filter.png)]`
-- **Respon Osilasi Sudut Saat Menyeimbangkan Diri:**
-  `[ISI GAMBAR: ![Respon Keseimbangan PID](assets/serial_plotter_balancing.png)]`
+Pengujian di lintasan resmi (CP1-CP3) dilakukan saat sesi presentasi, sehingga
+data di bawah adalah hasil uji keseimbangan dasar dan ujicoba mandiri di meja/lantai.
 
-### 6.b. Tabel Pengujian Performa di Lintasan
+### Tabel Hasil Uji Keseimbangan Dasar
 
-| Percobaan | Target Uji | Jarak Tempuh (m) | Waktu Tempuh (s) | Status & Catatan |
-| :---: | :--- | :---: | :---: | :--- |
-| 1 | `[ISI: Berdiri di Titik Biru / CP1 / CP2 / CP3]` | `[ISI METER]` | `[ISI DETIK]` | `[ISI HASIL]` |
-| 2 | `[ISI]` | `[ISI METER]` | `[ISI DETIK]` | `[ISI HASIL]` |
-| 3 | `[ISI]` | `[ISI METER]` | `[ISI DETIK]` | `[ISI HASIL]` |
-| 4 | `[ISI]` | `[ISI METER]` | `[ISI DETIK]` | `[ISI HASIL]` |
-| 5 | `[ISI]` | `[ISI METER]` | `[ISI DETIK]` | `[ISI HASIL]` |
+| Percobaan | Skenario Uji | Hasil | Catatan |
+| :---: | :--- | :--- | :--- |
+| 1 | Berdiri seimbang diam tanpa penyangga | [ISI: berhasil / belum, berapa detik] | [ISI] |
+| 2 | Bergerak maju/mundur lewat remote Wi-Fi | [ISI: stabil / belum] | [ISI] |
+| 3 | Belok kiri/kanan | [ISI] | [ISI] |
+| 4 | Respon terhadap dorongan ringan | [ISI] | [ISI] |
 
----
-
+**Kesimpulan uji:** [ISI: robot sudah / belum mampu berdiri dan bergerak dengan stabil, beserta kondisi yang masih bermasalah].
 ## 7. Analisis Kendala dan Evaluasi
 
 Berikut kendala nyata yang ditemui selama proses perancangan, pencetakan 3D, dan perakitan sejauh ini beserta penanganan yang dilakukan:
