@@ -1,1 +1,213 @@
-# FP-Embed-SelfBalancingRobot-Kelompok13
+# Self-Balancing Robot Dua Roda Differential (Kelompok 13)
+
+Laporan Final Project Praktikum Sistem Mikroprosesor dan Sistem Tertanam 2026/2027, Laboratorium B401, Departemen Teknik Komputer, Institut Teknologi Sepuluh Nopember (ITS).
+
+> **Status Dokumen:** Draft laporan berdasarkan progres perakitan mekanik, elektronika, dan firmware sejauh ini. Bagian bertanda `[ISI ...]` disiapkan untuk dilengkapi segera setelah kalibrasi akhir, pengujian lintasan, dan pengambilan foto/video selesai.
+
+---
+
+## 1. Identitas Kelompok 13
+
+| No | Nama Lengkap | NRP |
+| :---: | :--- | :---: |
+| 1 | Nicholas Benaya | 5024241050 |
+| 2 | `[ISI NAMA LENGKAP ANGGOTA 2]` | `[ISI NRP]` |
+| 3 | `[ISI NAMA LENGKAP ANGGOTA 3]` | `[ISI NRP]` |
+| 4 | `[ISI NAMA LENGKAP ANGGOTA 4 JIKA ADA]` | `[ISI NRP]` |
+
+---
+
+## 2. Latar Belakang dan Tujuan
+
+Robot beroda dua sejajar secara alami bersifat tidak stabil karena bekerja seperti bandul terbalik (*inverted pendulum*). Pusat massa bodi dan baterai berada di atas poros putar kedua roda, sehingga begitu dilepas tanpa kendali aktif, bodi akan langsung condong dan jatuh ke depan atau ke belakang akibat gravitasi. Agar robot tetap berdiri, mikrokontroler harus membaca kemiringan bodi secara rutin lalu menggerakkan kedua roda searah kemiringan jatuh supaya titik tumpu selalu kembali ke bawah pusat massa.
+
+Tujuan perancangan dan pembuatan robot ini adalah:
+1. Membuat robot dua roda yang mampu berdiri tegak secara mandiri di titik start (titik biru) tanpa penyangga luar.
+2. Mengendalikan robot untuk maju lurus melewati Checkpoint 1 serta bermanuver pada lintasan berkelok menuju Checkpoint 2 hingga Checkpoint 3 (Finish) menggunakan kendali jarak jauh berbasis Wi-Fi dari browser HP (`http://192.168.4.1`).
+3. Menjaga respon kendali sudut dan roda tetap stabil pada frekuensi loop 200 Hz (interval 5 ms) sambil mematuhi batas ukuran maksimum praktikum (lebar <= 20 cm dan tinggi <= 30 cm).
+
+---
+
+## 3. Spesifikasi Hardware dan Bill of Materials (BOM)
+
+Sasis robot dibangun dengan model menara tiga tingkat (*sandwich deck*) hasil cetak 3D PLA (`3d_print/*.stl`) yang disambung menggunakan tiang spacer M3 panjang 50 mm pada tiap tingkat.
+
+- **Dimensi rancangan & rakitan aktual:**
+  - Ukuran pelat deck 3D print (`base_deck`, `middle_pcb_deck`, `top_battery_deck`): `126 x 80 mm` (tebal `4.0 mm` pada lantai bawah, `3.6 mm` pada lantai tengah dan atas).
+  - Tinggi total (lantai sampai puncak baterai 3x 18650 dengan 2 tingkat spacer `50 mm`): sekitar **`18,4 cm`** (memenuhi batas maks `30 cm`).
+  - Lebar total (ujung luar roda kiri ke kanan dengan roda 65 mm + coupling 4 mm standar `18 mm`): sekitar **`17,7 - 18,8 cm`** (memenuhi batas maks `20 cm`).
+
+### Tabel Komponen Aktual (BOM)
+
+| No | Komponen Aktual | Spesifikasi Singkat | Sumber | Jumlah | Biaya Riil (Rp) |
+| :---: | :--- | :--- | :--- | :---: | :---: |
+| 1 | Mikrokontroler | `ESP32 DevKit V1` *(utama; cadangan pribadi: `ESP32-S3-DevKitC-1`)* | Pinjaman Lab B401 | 1 unit | 0 (Pinjam Lab) |
+| 2 | Sensor IMU | Modul `MPU6500` (6-axis Accelerometer & Gyroscope, I2C `0x68`, `WHO_AM_I 0x70`) | Pinjaman Lab B401 | 1 unit | 0 (Pinjam Lab) |
+| 3 | Motor DC + Encoder | `JGA25-370` 12V Metal Gearbox `1000 RPM` + Quadrature Hall Encoder 6-pin | Pinjaman Lab B401 | 2 unit | 0 (Pinjam Lab) |
+| 4 | Motor Driver | `L298N` Dual H-Bridge *(firmware juga mendukung `TB6612FNG` bila diganti)* | Pinjaman Lab B401 | 1 unit | 0 (Pinjam Lab) |
+| 5 | Roda & Coupling | Roda karet `65 mm` + Hex Brass Coupling lubang as `4 mm` | Beli Mandiri | 2 set | `[ISI BIAYA RIIL]` |
+| 6 | Baterai & Charger | `3x Baterai 18650` dirangkai seri (`11.1V` nominal / `12.6V` penuh) + Holder + Charger 18650 | Beli Mandiri | 1 set | `[ISI BIAYA RIIL]` |
+| 7 | Regulator Daya Logika | Step-Down Buck Converter `LM2596` (dikalibrasi output `5.00V`) | Beli Mandiri | 2 pcs *(1 pakai, 1 cadangan)* | `[ISI BIAYA RIIL]` |
+| 8 | Sasis 3D Print | 3 Deck (`base_deck`, `middle_pcb_deck`, `top_battery_deck`) + `2x jga25_motor_bracket` (PLA, Creality Ender-3 V3) | 3D Printer Bunker | 1 set | `[ISI BIAYA RIIL / 0]` |
+| 9 | Spacer & Baut M3 | Spacer kuningan M3 `50 mm` (12 pcs; 8 dipakai) + Baut `M3 x 10 mm` + Mur M3 | Beli Mandiri | 1 set | `[ISI BIAYA RIIL]` |
+| 10 | PCB, Proteksi, & Kabel | Perfboard `7x9 cm` (2 pcs), Pin Female Header 1x40 (4 strip), Elko `1000uF/25V` (2 pcs), Saklar `I/O` 2-pin (2 pcs), Kabel Jumper M-F & F-F, Kabel daya 1 m, Double Tape, Cable Ties | Beli Mandiri | 1 paket | `[ISI BIAYA RIIL]` |
+| **Total** | | | | | **`[ISI TOTAL BIAYA RIIL]`** |
+
+---
+
+## 4. Arsitektur Sistem dan Wiring Diagram
+
+### 4.a. Blok Diagram Sistem
+
+```mermaid
+flowchart LR
+    HP["Browser HP (Wi-Fi AP 192.168.4.1)"] <-->|"Perintah Kemudi & Tuning PID (Core 0)"| ESP["ESP32 DevKit V1 (Dual-Core)"]
+    IMU["Sensor IMU MPU6500"] -->|"Raw Accel & Gyro (I2C 400 kHz)"| ESP
+    ENC["Quadrature Encoder Kiri & Kanan"] -->|"Interupsi Pulsa Roda (3.3V)"| ESP
+    ESP -->|"Sinyal PWM 20 kHz & Pin Arah (Core 1, 200 Hz)"| DRV["Motor Driver L298N / TB6612FNG"]
+    DRV -->|"Arus Daya Motor 12V"| MOT["2x Motor DC JGA25-370 (1000 RPM)"]
+    MOT -->|"Perubahan Sudut Bodi"| IMU
+```
+
+### 4.b. Manajemen Daya (Pemisah Jalur Motor & Logika)
+
+Saat kedua motor DC menarik arus awal atau mendadak membalik arah untuk menahan robot agar tidak jatuh, tegangan baterai dapat turun sesaat (*voltage dip*). Jika ESP32 dan sensor IMU mengambil daya tanpa isolasi yang baik, ESP32 mudah mengalami *brownout/reset* dan pembacaan I2C IMU terganggu. Karena itu, jalur catu daya dipecah menjadi dua cabang tepat setelah saklar utama `I/O` (saklar hanya memutus jalur positif `+12V`, sedangkan jalur `GND` langsung tersambung ke seluruh modul sebagai *Common Ground*):
+
+1. **Cabang Daya Motor (`11.1V - 12.6V`):** Mengalir dari keluaran saklar utama langsung menuju terminal `+12V` (pada `L298N`) atau `VM` (pada `TB6612FNG`). Dua kapasitor elektrolit `1000uF / 25V` dipasang **paralel** antara jalur `+12V` motor dan `GND` (total `2000uF`, kaki polos `+` ke `+12V` dan kaki bergaris putih `-` ke `GND`) untuk meredam lonjakan dan penurunan tegangan sesaat.
+2. **Cabang Daya Logika (`5.00V` & `3.3V`):** Mengalir dari keluaran saklar utama ke `IN+` modul step-down `LM2596` (`IN-` ke `GND`). Sebelum dihubungkan ke ESP32, baut trimpot `LM2596` disetel memakai multimeter hingga `OUT+` terbaca tepat **`5.00V`**, lalu disambungkan ke pin `VIN` (`5V`) ESP32 dan `OUT-` ke `GND` ESP32. Tegangan `3.3V` bersih untuk `MPU6500` dan sensor Hall pada kedua encoder motor diambil dari pin `3V3` ESP32.
+3. **Catatan Khusus `L298N`:** Kedua jumper plastik pada `ENA` dan `ENB` wajib dicabut agar kecepatan motor dapat dikendalikan lewat sinyal PWM dari ESP32. Terminal `+5V` pada modul `L298N` dibiarkan **kosong** (tidak dihubungkan ke `5.00V` keluaran `LM2596`) supaya regulator internal L298N tidak beradu tegangan dengan `LM2596`.
+
+```mermaid
+flowchart TD
+    BATT["Baterai 3x 18650 Seri (11.1V - 12.6V)"] --> SW["Saklar Rocker I/O 2-Pin (Hanya Jalur +12V)"]
+    SW -->|"Cabang Motor (+12V)"| ELKO["2x Elko 1000uF/25V Paralel (+12V ke GND)"]
+    ELKO --> DRV_VM["Driver Motor L298N (+12V) / TB6612FNG (VM)"]
+    SW -->|"Cabang Logika (IN+)"| LM["Step-Down LM2596 (Kalibrasi OUT+ = 5.00V)"]
+    LM -->|"5.00V Stabil (OUT+ ke VIN, OUT- ke GND)"| ESP["ESP32 DevKit V1"]
+    ESP -->|"Pin 3V3 Bersih"| IMU_VCC["MPU6500 (VCC 3.3V)"]
+    ESP -->|"Pin 3V3 Bersih"| ENC_VCC["Encoder Kiri & Kanan (Kabel Biru VCC 3.3V)"]
+```
+
+*(Skematik wiring detail format gambar dapat diekspor langsung ke `assets/skematik_wiring.png` melalui menu Unduh PNG di simulator lokal, lalu foto rakitan fisik ditambahkan ke folder `assets/`).*
+
+### 4.c. Tabel Pinout (Sesuai `src/config.h`)
+
+Firmware mendukung kompilasi untuk dua board (`esp32dev` untuk pinjaman Lab B401 dan `esp32-s3` untuk cadangan pribadi) melalui satu berkas konfigurasi [src/config.h](src/config.h):
+
+| Modul & Pin | Fungsi | Pin `ESP32 DevKit V1` (Utama) | Pin `ESP32-S3-DevKitC-1` (Cadangan) |
+| :--- | :--- | :---: | :---: |
+| `MPU6500 SDA` | Data I2C Fast-Mode (400 kHz) | `GPIO 21` | `GPIO 8` |
+| `MPU6500 SCL` | Clock I2C Fast-Mode (400 kHz) | `GPIO 22` | `GPIO 9` |
+| `L298N ENA` / `TB6612 PWMA` | PWM 20 kHz Motor Kiri | `GPIO 25` | `GPIO 4` |
+| `L298N IN1` / `TB6612 AIN1` | Arah 1 Motor Kiri | `GPIO 26` | `GPIO 5` |
+| `L298N IN2` / `TB6612 AIN2` | Arah 2 Motor Kiri | `GPIO 27` | `GPIO 6` |
+| `TB6612 STBY` *(kosong di L298N)* | Pengaktif Driver | `GPIO 14` | `GPIO 7` |
+| `L298N IN3` / `TB6612 BIN1` | Arah 1 Motor Kanan | `GPIO 16` | `GPIO 15` |
+| `L298N IN4` / `TB6612 BIN2` | Arah 2 Motor Kanan | `GPIO 17` | `GPIO 16` |
+| `L298N ENB` / `TB6612 PWMB` | PWM 20 kHz Motor Kanan | `GPIO 13` | `GPIO 17` |
+| `Encoder Kiri Ch. A (Kuning)` | Interupsi Pulsa Roda Kiri | `GPIO 32` | `GPIO 10` |
+| `Encoder Kiri Ch. B (Hijau)` | Arah Putar Roda Kiri | `GPIO 33` | `GPIO 11` |
+| `Encoder Kanan Ch. A (Kuning)` | Interupsi Pulsa Roda Kanan | `GPIO 18` | `GPIO 12` |
+| `Encoder Kanan Ch. B (Hijau)` | Arah Putar Roda Kanan | `GPIO 19` | `GPIO 13` |
+
+---
+
+## 5. Implementasi Metode
+
+### 5.a. Akuisisi Data & Filtering Sensor IMU (`MPU6500`)
+
+Pengukuran sudut kemiringan (*pitch*) dari *accelerometer* akurat terhadap gravitasi dalam jangka panjang, tetapi sangat berisik akibat getaran gearbox dan percepatan maju-mundur robot. Sebaliknya, integrasi *gyroscope* halus dalam waktu singkat tetapi mudah bergeser (*drift*) akibat bias titik nol.
+
+Pada [src/imu_filter.h](src/imu_filter.h), diterapkan dua lapis penyaringan:
+1. **Hardware Digital Low-Pass Filter internal `MPU6500`:** Register `CONFIG` (`0x1A = 0x03`, DLPF gyroscope ~41 Hz) dan register khusus akselerometer `MPU6500` yaitu `ACCEL_CONFIG_2` (`0x1D = 0x03`, DLPF akselerometer ~44.8 Hz) diaktifkan agar getaran frekuensi tinggi dari gearbox langsung teredam di dalam chip sebelum dikirim lewat I2C 400 kHz.
+2. **1D Kalman Filter (dengan Complementary Filter sebagai pembanding di `test/test_imu_offset`):** Menggabungkan sudut *accelerometer* dan laju sudut *gyroscope* secara real-time untuk mengestimasi sudut pitch sekaligus bias gyroscope, sehingga menghasilkan sudut halus tanpa drift dan laju sudut bebas-bias (`unbiasedGyroRate`) untuk suku turunan PID.
+
+### 5.b. Kontrol PID, Encoder, & Arsitektur Dual-Core FreeRTOS
+
+Agar layanan Wi-Fi remote tidak mengganggu ketepatan waktu kendali keseimbangan, tugas dibagi ke dua inti ESP32 di [src/main.cpp](src/main.cpp):
+- **Core 1 (`balanceControlTask`, 200 Hz tetap setiap 5 ms memakai `vTaskDelayUntil`):** Membaca IMU, memperbarui Kalman Filter, mengecek pengaman jatuh (otomatis memutus PWM motor bila kemiringan melewati `40°`), menghitung koreksi posisi/kecepatan dari quadrature encoder, serta menghitung sinyal PID.
+- **Core 0 (`webServerTask`):** Menjalankan Wi-Fi Access Point (`Kelompok13-SBR`) dan halaman kendali remote + live tuning PID di `http://192.168.4.1` ([src/web_remote.h](src/web_remote.h)), lengkap dengan penyimpanan permanen parameter ke memori flash NVS (`Preferences`) dan pengaman *failsafe timeout* `600 ms` jika koneksi HP terputus saat tombol kemudi ditahan.
+
+Persamaan kendali yang dipakai:
+
+$$u(t) = K_p \cdot e(t) + K_i \int e(t)\,dt + K_d \cdot \omega_{\text{gyro}}(t)$$
+
+Suku turunan menggunakan laju sudut gyroscope bebas-bias ($\omega_{\text{gyro}}$) langsung, bukan selisih error diskrit, untuk menghindari lonjakan mendadak (*derivative kick*) saat target sudut berubah ketika robot diperintah maju atau berhenti. Kemudi maju-mundur dilakukan dengan memiringkan target sudut secara halus (maksimum `±2.4°`), sedangkan belok kiri-kanan diberikan lewat selisih PWM antara roda kiri dan roda kanan.
+
+#### Parameter Tuning Akhir
+*(Diisi setelah kalibrasi di robot fisik dan disimpan ke flash ESP32)*:
+- **Offset IMU (`test_imu_offset`):** `Accel [ISI X, Y, Z]`, `Gyro [ISI X, Y, Z]`
+- **Kompensasi `DEFAULT_PWM_DEADZONE`:** `[ISI ANGKA HASIL test_motor_pwm]`
+- **Setpoint Sudut Alami (`baseSetpointDeg`):** `[ISI DERAJAT]`
+- **`Kp`:** `[ISI NILAI]`
+- **`Ki`:** `[ISI NILAI]`
+- **`Kd`:** `[ISI NILAI]`
+- **`Kp Encoder` (`velKp`):** `[ISI NILAI]`
+
+---
+
+## 6. Hasil Pengujian dan Data Eksperimen
+
+### 6.a. Grafik Serial Plotter
+- **Perbandingan Sudut Raw Accelerometer vs Complementary vs Kalman Filter:**
+  `[ISI GAMBAR: ![Perbandingan Filter IMU](assets/serial_plotter_filter.png)]`
+- **Respon Osilasi Sudut Saat Menyeimbangkan Diri:**
+  `[ISI GAMBAR: ![Respon Keseimbangan PID](assets/serial_plotter_balancing.png)]`
+
+### 6.b. Tabel Pengujian Performa di Lintasan
+
+| Percobaan | Target Uji | Jarak Tempuh (m) | Waktu Tempuh (s) | Status & Catatan |
+| :---: | :--- | :---: | :---: | :--- |
+| 1 | `[ISI: Berdiri di Titik Biru / CP1 / CP2 / CP3]` | `[ISI METER]` | `[ISI DETIK]` | `[ISI HASIL]` |
+| 2 | `[ISI]` | `[ISI METER]` | `[ISI DETIK]` | `[ISI HASIL]` |
+| 3 | `[ISI]` | `[ISI METER]` | `[ISI DETIK]` | `[ISI HASIL]` |
+| 4 | `[ISI]` | `[ISI METER]` | `[ISI DETIK]` | `[ISI HASIL]` |
+| 5 | `[ISI]` | `[ISI METER]` | `[ISI DETIK]` | `[ISI HASIL]` |
+
+---
+
+## 7. Analisis Kendala dan Evaluasi
+
+Berikut kendala nyata yang ditemui selama proses perancangan, pencetakan 3D, dan perakitan sejauh ini beserta penanganan yang dilakukan:
+
+1. **Ketidaksesuaian Roda dengan Poros Motor `JGA25-370`:** Pada pembelian awal sempat terbeli roda kuning standar motor TT yang lubangnya tidak cocok dengan poros besi D-shaft `4 mm` milik `JGA25-370`. Solusinya adalah mengganti ke roda karet `65 mm` dengan *hex brass coupling* lubang `4 mm` (panjang standar `18 mm` agar lebar total tetap di bawah batas 20 cm).
+2. **Toleransi Ketebalan Cetak 3D PLA & Panjang Baut M3:**
+   - Pelat `base_deck.stl` (`4.0 mm`) yang digabung dengan alas `jga25_motor_bracket.stl` (`4.5 mm`) menghasilkan ketebalan `8.5 mm` sehingga baut `M3 x 10 mm` menyisakan ulir terlalu pendek untuk mengunci mur; diatasi dengan membuat cekungan tipis (*countersink*) pada lubang atau memakai baut lebih panjang (`M3 x 14/16 mm`).
+   - Sebaliknya, pada sisi muka motor `JGA25-370` (tebal dinding bracket `4.5 mm`), baut `M3 x 10 mm` terlalu panjang dan berisiko mengganjal roda gigi dalam gearbox; diatasi dengan menyelipkan 1-2 buah Mur M3 di bawah kepala baut sebagai ring ganjal agar ulir yang masuk ke bodi motor hanya ~`3 mm`.
+   - Ulir *male* pada spacer M3 `50 mm` (`6 mm`) menyisakan sedikit ulir saat menembus deck `3.6-4.0 mm`, serta lubang hasil cetak 3D sedikit menyusut; diatasi dengan membersihkan lubang mekanis dan menyusun urutan baut `M3 x 10 mm` dari bawah `base_deck` langsung masuk ke sisi *female* spacer.
+3. **Ketersediaan Holder 3S & Pemisahan Jalur Daya 18650:** Karena daya menggunakan `3x 18650` seri (`11.1-12.6V`) dan bukan baterai LiPo pabrikan, konfigurasi holder dirakit menjadi 3S seri (dengan pengecekan tegangan akhir via multimeter), kabel daya 12V dirangkap 2 helai untuk mengurangi rugi tegangan, serta ditambah `2x Elko 1000uF/25V` paralel di jalur motor untuk menjaga tegangan logika `5.00V` dari `LM2596` tetap tenang.
+4. **Deadzone & Torsi Motor `1000 RPM` dengan `L298N`:** Motor pinjaman lab bertipe `1000 RPM` memiliki torsi lebih rendah dibanding versi `300 RPM`, ditambah `L298N` memiliki *voltage drop* sekitar `2V`. Evaluasi dan penanganannya dilakukan dengan menjaga bobot sasis tetap ringan, menyetel kompensasi `DEFAULT_PWM_DEADZONE` melalui program uji [test/test_motor_pwm/main.cpp](test/test_motor_pwm/main.cpp), serta menempatkan modul `MPU6500` sejajar poros roda beralaskan bantalan peredam getaran.
+5. **Kendala Tambahan Saat Tuning & Uji Lintasan:** `[ISI TEMUAN TAMBAHAN SETELAH PHASE 5-7 SELESAI]`
+
+---
+
+## 8. Kesimpulan dan Video Demonstrasi
+
+- **Kesimpulan Sementara (Progres Saat Ini):** Struktur mekanik tiga tingkat berbasis 3D print (`base_deck`, `middle_pcb_deck`, `top_battery_deck`, dan `2x jga25_motor_bracket`), arsitektur pemisah daya 12V/5V/3.3V, serta seluruh kode uji (`test_imu_offset`, `test_motor_pwm`) dan firmware dual-core (`src/main.cpp` dengan Kalman Filter 200 Hz + Wi-Fi Web Remote) telah selesai dibangun dan lolos kompilasi pada PlatformIO. `[ISI RINGKASAN PENCAPAIAN AKHIR SETELAH UJI COBA BERDIRI & LINTASAN]`
+- **Tautan Video Demonstrasi:** `[ISI LINK YOUTUBE / GOOGLE DRIVE VIDEO DEMO ROBOT BERJALAN]`
+
+---
+
+## Struktur Repositori & Cara Kompilasi (PlatformIO CLI)
+
+```text
+FP-Embed-SelfBalancingRobot-Kelompok13/
+├── src/            # Firmware utama dual-core (main.cpp, config.h, imu_filter.h, motor_control.h, web_remote.h)
+├── test/           # Program uji terpisah (test_imu_offset & test_motor_pwm)
+├── 3d_print/       # File STL watertight sasis 3 tingkat & bracket motor 25 mm + generator Python
+├── assets/         # Dokumentasi gambar (blok diagram, skematik wiring, grafik Serial Plotter, foto robot)
+├── platformio.ini  # Konfigurasi build dual-board (esp32dev & esp32-s3)
+└── README.md       # Laporan lengkap proyek
+```
+
+```powershell
+# 1. Uji & cari nilai offset sensor IMU MPU6500
+pio run -e test_imu_esp32 -t upload -t monitor
+# (gunakan -e test_imu_s3 jika memakai ESP32-S3-DevKitC-1)
+
+# 2. Uji arah putar motor, pembacaan encoder, & auto-sweep deadzone PWM
+pio run -e test_motor_esp32 -t upload -t monitor
+
+# 3. Upload firmware utama Self-Balancing Robot + Wi-Fi Web Remote (192.168.4.1)
+pio run -e esp32dev -t upload
+```
