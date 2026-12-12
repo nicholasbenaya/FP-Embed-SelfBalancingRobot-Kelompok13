@@ -2,7 +2,7 @@
  
 Laporan Final Project Praktikum Sistem Mikroprosesor dan Sistem Tertanam 2026/2027, Laboratorium B401, Departemen Teknik Komputer, Institut Teknologi Sepuluh Nopember (ITS).
  
-> **Status Dokumen:** Laporan diperbarui berdasarkan hasil perakitan mekanik, elektronika, kalibrasi IMU, tuning PID, dan uji keseimbangan dasar di lantai datar. Bagian yang masih menunggu konfirmasi atau pengerjaan lanjutan (tautan video demo dan uji lintasan resmi Bunker) ditandai secara eksplisit.
+> **Status Dokumen:** Laporan diperbarui berdasarkan hasil perakitan mekanik, elektronika, kalibrasi IMU, tuning PID, dan uji keseimbangan dasar di lantai datar. Bagian yang masih menunggu pengerjaan lanjutan (uji lintasan resmi Bunker) ditandai secara eksplisit.
  
 ---
  
@@ -50,7 +50,7 @@ Sasis robot dibangun dengan model menara tiga tingkat (*sandwich deck*) hasil ce
 | 9 | Spacer & Baut M3 | Spacer kuningan M3 `50 mm` (12 pcs; 8 dipakai) + Baut `M3 x 10 mm` + Mur M3 | Beli Mandiri | 1 set |
 | 10 | PCB, Proteksi, & Kabel | Perfboard `7x9 cm` (2 pcs), Pin Female Header 1x40 (4 strip), Elko `1000uF/25V` (2 pcs), Saklar `I/O` 2-pin (2 pcs), Kabel Jumper M-F & F-F, Kabel daya 1 m, Double Tape, Cable Ties | Beli Mandiri | 1 paket |
  
-### Rincian Biaya Pembelian Mandiri (Nota Berkat Elektronik, 10 Desember 2026)
+### Rincian Biaya Pembelian Mandiri (Nota Berkat Elektronik, 10 Desember 2026, dan Cetak 3D)
  
 | Jumlah | Nama Barang | Harga Satuan (Rp) | Subtotal (Rp) |
 | :---: | :--- | ---: | ---: |
@@ -70,9 +70,11 @@ Sasis robot dibangun dengan model menara tiga tingkat (*sandwich deck*) hasil ce
 | 1 | Charger 3,7V 2P | 20.000 | 20.000 |
 | 1 | Holder 3,7V 2P | 5.000 | 5.000 |
 | 1 | Kabel ties 15 cm | 5.000 | 5.000 |
-| | **Total** | | **254.000** |
+| | **Subtotal nota Berkat Elektronik** | | **254.000** |
+| 1 set | Cetak 3D sasis (filamen PLA 93,28 g, waktu cetak 3 jam 21 menit) | 29.700 | 29.700 |
+| | **Total biaya pembelian mandiri + cetak 3D** | | **283.700** |
  
-Komponen pinjaman Lab B401 (motor, driver, IMU) tidak termasuk dalam biaya di atas. Hex coupling tidak tercantum pada nota ini. *(Isi harga hex coupling dan biaya cetak 3D bila ada: `[ISI]`)*
+Komponen pinjaman Lab B401 (motor, driver, IMU) tidak termasuk dalam biaya di atas. Hex coupling tidak tercantum pada nota ini sehingga tidak dihitung dalam total.
  
 ![Nota pembelian komponen](assets/nota.png)
  
@@ -88,7 +90,7 @@ Komponen pinjaman Lab B401 (motor, driver, IMU) tidak termasuk dalam biaya di at
  
 ### Proses Pencetakan 3D Sasis
  
-Seluruh komponen sasis (3 deck dan 2 bracket motor) disusun dalam satu plate dan dicetak dengan filamen Generic PLA (nozzle 0,4 mm, profil 0.20 mm Standard, infill 20% pola Gyroid; profil slicer Bambu Lab A1). Estimasi dari slicer: filamen 31,28 m (93,28 g) dengan waktu cetak total 3 jam 21 menit.
+Seluruh komponen sasis (3 deck dan 2 bracket motor) disusun dalam satu plate dan dicetak dengan filamen Generic PLA (nozzle 0,4 mm, profil 0.20 mm Standard, infill 20% pola Gyroid; profil slicer Bambu Lab A1). Estimasi dari slicer: filamen 31,28 m (93,28 g) dengan waktu cetak total 3 jam 21 menit. Biaya filamen PLA untuk cetakan ini Rp 29.700.
  
 ![Hasil slicing sasis](assets/slicing.png)
  
@@ -214,6 +216,10 @@ Grafik direkam dari halaman Serial Plotter pada web remote. Selama fase berdiri,
 | 4 | Respon terhadap dorongan ringan | Belum diuji terukur | Belum dilakukan uji gaya dorong dengan alat ukur khusus; pada uji berdiri bebas, gangguan kemiringan kecil (sekitar `±2°`) masih dapat dikoreksi kembali ke posisi tegak. |
 
 **Kesimpulan uji:** Robot **sudah mampu berdiri mandiri dengan stabil** (`> 10 detik` pada lantai datar) serta **sudah mampu bergerak maju, mundur, dan berbelok kiri/kanan dengan stabil** melalui remote Wi-Fi. Keterbatasan yang masih ada adalah gerak maju/mundur kontinu penuh masih diselingi koreksi singkat penyeimbang karena tidak memakai encoder, serta stabilitas sangat bergantung pada kecukupan tegangan baterai `3x 18650`. Uji lintasan resmi Bunker (CP1-CP3) belum dilakukan dan dijadwalkan pada sesi demo.
+
+### Dokumentasi Uji
+
+![Robot saat berdiri](assets/robot.png)
  
 ---
  
@@ -239,7 +245,7 @@ Berikut kendala nyata yang ditemui selama proses perancangan, pencetakan 3D, dan
 ## 8. Kesimpulan dan Video Demonstrasi
  
 - **Kesimpulan (Hasil Uji Keseimbangan Dasar):** Struktur mekanik tiga tingkat berbasis 3D print (`base_deck`, `middle_pcb_deck`, `top_battery_deck`, dan `2x jga25_motor_bracket`), arsitektur pemisah daya 12V/5V/3.3V, program uji (`test_imu_offset`, `test_motor_pwm`), serta firmware dual-core (`src/main.cpp` dengan Kalman Filter 200 Hz, `Rem Anti-Meluncur` tanpa encoder, dan Wi-Fi Web Remote + Serial Plotter) telah selesai dibangun dan diuji. Pada uji keseimbangan dasar di lantai datar, robot berhasil berdiri stabil lebih dari `10 detik` (`Kp = 65,0`, `Ki = 0,00`, `Kd = 3,40`, `velKp = 0,018`, `SP = 0,58°`, `DZ = 24`, `Max PWM = 185`) serta dapat dikendalikan maju, mundur, dan berbelok kiri/kanan tanpa jatuh (`drivePwm = 40`). Uji lintasan resmi Bunker (CP1-CP3) dijadwalkan dilakukan saat sesi demo.
-- **Tautan Video Demonstrasi:** *[Belum diunggah; perlu konfirmasi ke asisten apakah tautan video demonstrasi masih diwajibkan]*
+- **Tautan Video Demonstrasi:** [Video demo Self-Balancing Robot Kelompok 13 (Google Drive)](https://drive.google.com/file/d/1a0pNJm7FV23-LuI9GXbFvmjYXg063Ru5/view?usp=drivesdk)
  
 ---
  
@@ -250,7 +256,7 @@ FP-Embed-SelfBalancingRobot-Kelompok13/
 ├── src/            # Firmware utama dual-core (main.cpp, config.h, imu_filter.h, motor_control.h, web_remote.h)
 ├── test/           # Program uji terpisah (test_imu_offset & test_motor_pwm)
 ├── 3d_print/       # File STL watertight sasis 3 tingkat & bracket motor 25 mm + generator Python
-├── assets/         # Dokumentasi gambar (foto robot, slicing, skematik, nota, web remote)
+├── assets/         # Dokumentasi gambar (foto robot, slicing, skematik, nota, web remote, serial plotter, foto uji)
 ├── platformio.ini  # Konfigurasi build dual-board (esp32-s3 & esp32dev)
 └── README.md       # Laporan lengkap proyek
 ```
@@ -265,4 +271,3 @@ pio run -e test_motor_s3 -t upload -t monitor
 # 3. Upload firmware utama Self-Balancing Robot + Wi-Fi Web Remote (192.168.4.1)
 pio run -e esp32-s3 -t upload
 ```
- 
