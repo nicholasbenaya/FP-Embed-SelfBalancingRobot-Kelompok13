@@ -2,7 +2,7 @@
  
 Laporan Final Project Praktikum Sistem Mikroprosesor dan Sistem Tertanam 2026/2027, Laboratorium B401, Departemen Teknik Komputer, Institut Teknologi Sepuluh Nopember (ITS).
  
-> **Status Dokumen:** Draft laporan berdasarkan progres perakitan mekanik, elektronika, dan firmware sejauh ini. Bagian bertanda `[ISI ...]` disiapkan untuk dilengkapi segera setelah kalibrasi akhir, pengujian keseimbangan, dan pengambilan foto/video selesai.
+> **Status Dokumen:** Laporan diperbarui berdasarkan hasil perakitan mekanik, elektronika, kalibrasi IMU, tuning PID, dan uji keseimbangan dasar di lantai datar. Bagian yang masih menunggu konfirmasi atau pengerjaan lanjutan (tautan video demo dan uji lintasan resmi Bunker) ditandai secara eksplisit.
  
 ---
  
@@ -19,10 +19,10 @@ Laporan Final Project Praktikum Sistem Mikroprosesor dan Sistem Tertanam 2026/20
  
 Robot beroda dua sejajar secara alami bersifat tidak stabil karena bekerja seperti bandul terbalik (*inverted pendulum*). Pusat massa bodi dan baterai berada di atas poros putar kedua roda, sehingga begitu dilepas tanpa kendali aktif, bodi akan langsung condong dan jatuh ke depan atau ke belakang akibat gravitasi. Agar robot tetap berdiri, mikrokontroler harus membaca kemiringan bodi secara rutin lalu menggerakkan kedua roda searah kemiringan jatuh supaya titik tumpu selalu kembali ke bawah pusat massa.
  
-Tujuan perancangan dan pembuatan robot ini adalah:
-1. Membuat robot dua roda yang mampu berdiri tegak secara mandiri di titik start (titik biru) tanpa penyangga luar.
-2. Mengendalikan robot untuk maju lurus melewati Checkpoint 1 serta bermanuver pada lintasan berkelok menuju Checkpoint 2 hingga Checkpoint 3 (Finish) menggunakan kendali jarak jauh berbasis Wi-Fi dari browser HP (`http://192.168.4.1`).
-3. Menjaga respon kendali sudut dan roda tetap stabil pada frekuensi loop 200 Hz (interval 5 ms) sambil mematuhi batas ukuran maksimum praktikum (lebar <= 20 cm dan tinggi <= 30 cm).
+Tujuan dan target performa perancangan robot ini adalah:
+1. Membuat robot dua roda yang mampu berdiri tegak secara mandiri di titik start (titik biru) tanpa penyangga luar selama minimal `10 detik` dengan deviasi sudut terjaga di sekitar `±3°` dari titik seimbang alami.
+2. Mengendalikan robot untuk bergerak maju, mundur, dan berbelok secara terkendali (target kecepatan jelajah sekitar `0,15 - 0,30 m/s` pada `drivePwm = 40`) melalui kendali jarak jauh Wi-Fi dari browser HP (`http://192.168.4.1`), dengan target menempuh lintasan uji sepanjang `3 - 5 meter` melewati Checkpoint 1, jalur berkelok Checkpoint 2, hingga Checkpoint 3 (Finish) saat sesi demo.
+3. Menjaga respon kendali sudut dan roda tetap stabil pada frekuensi loop `200 Hz` (interval `5 ms`) sambil mematuhi batas ukuran maksimum praktikum (lebar `<= 20 cm` dan tinggi `<= 30 cm`).
  
 ---
  
@@ -174,7 +174,7 @@ Persamaan kendali yang dipakai:
  
 $$u(t) = K_p \cdot e(t) + K_i \int e(t)\,dt + K_d \cdot \omega_{\text{gyro}}(t)$$
  
-Suku turunan menggunakan laju sudut gyroscope bebas-bias ($\omega_{\text{gyro}}$) langsung, bukan selisih error diskrit, untuk menghindari lonjakan mendadak (*derivative kick*) saat target sudut berubah ketika robot diperintah maju atau berhenti. Kemudi maju-mundur dilakukan dengan memiringkan target sudut secara halus (maksimum `±2.4°`), sedangkan belok kiri-kanan diberikan lewat selisih PWM antara roda kiri dan roda kanan.
+Suku turunan menggunakan laju sudut gyroscope bebas-bias ($\omega_{\text{gyro}}$) langsung, bukan selisih error diskrit, untuk menghindari lonjakan mendadak (*derivative kick*) saat target sudut berubah ketika robot diperintah maju atau berhenti. Kemudi maju-mundur dilakukan secara *closed-loop* dengan menggeser target sudut secara halus melalui `Rem Anti-Meluncur` (`velTrimDeg`, dibatasi `±2,5°`) berdasarkan selisih `filteredPwm` terhadap target kecepatan `drivePwm = 40`, sedangkan belok kiri-kanan diberikan lewat selisih PWM antara roda kiri dan roda kanan (`MAX_TURN_PWM = 48`).
  
 #### Antarmuka Kendali Web (Wi-Fi)
  
@@ -182,7 +182,7 @@ Suku turunan menggunakan laju sudut gyroscope bebas-bias ($\omega_{\text{gyro}}$
  
 #### Parameter Tuning Akhir
 *(Nilai pada antarmuka web saat tangkapan layar di atas; perbarui bila ada penyetelan lanjutan dan telah disimpan ke flash ESP32)*:
-- **Offset IMU (`test_imu_offset`):** `Accel [ISI X, Y, Z]`, `Gyro [ISI X, Y, Z]`
+- **Offset IMU (`test_imu_offset`):** `Accel [-470.46, -291.96, 952.88]`, `Gyro [139.74, 224.43, 27.34]`
 - **Kompensasi `DEFAULT_PWM_DEADZONE`:** `24`
 - **Setpoint Sudut Alami (`baseSetpointDeg`):** `0,58°`
 - **`Kp`:** `65,0`
@@ -202,18 +202,18 @@ Pengujian di lintasan resmi (CP1-CP3) dilakukan saat sesi presentasi, sehingga d
  
 ![Serial Plotter dan log monitor via Wi-Fi](assets/serial.png)
  
-Grafik direkam dari halaman Serial Plotter pada web remote. Sudut Kalman (biru) berosilasi di sekitar setpoint `0,58°` selama beberapa saat dengan koreksi PWM yang aktif (merah, skala PWM/10), kemudian sudut melampaui batas tampilan `±15°` dan pengaman jatuh (`>40°`) memutus PWM motor menjadi `0/0` seperti terlihat pada log di sebelah kanan (sudut Kalman ±84°, PWM 0/0). `[ISI: tambahkan analisis penyebab dan perbaikan setelah tuning berikutnya]`
- 
+Grafik direkam dari halaman Serial Plotter pada web remote. Selama fase berdiri, sudut Kalman (biru) bertahan di sekitar `0°` hingga `+2°` mengikuti setpoint dinamis (hijau putus-putus) dari `Rem Anti-Meluncur` (`velKp = 0,018`), sementara koreksi PWM (merah, skala PWM/10) bergerak aktif menahan jatuh. Ketika kemiringan terus membesar dan PWM mentok di batas atas terlalu lama, bodi melewati batas jatuh `40°` sehingga pengaman memutus PWM menjadi `0/0` (log sebelah kanan memperlihatkan kondisi robot rebah di sekitar `84°` dengan `PWM: 0/0`, lalu diangkat kembali menuju `22,80°` sebelum masuk zona pulih `< 8°`). Penyebab utama ketidakstabilan pada tahap tuning awal adalah `Max PWM` dan `Deadzone` terlalu tinggi yang memicu proteksi arus/panas `L298N` serta tegangan baterai yang sempat turun; pembatasan `Max PWM = 185`, `Deadzone = 24`, dan `velKp = 0,018` membuat osilasi mereda dan robot mampu berdiri stabil.
+
 ### Tabel Hasil Uji Keseimbangan Dasar
- 
+
 | Percobaan | Skenario Uji | Hasil | Catatan |
 | :---: | :--- | :--- | :--- |
-| 1 | Berdiri seimbang diam tanpa penyangga | [ISI: berhasil / belum, berapa detik] | [ISI] |
-| 2 | Bergerak maju/mundur lewat remote Wi-Fi | [ISI: stabil / belum] | [ISI] |
-| 3 | Belok kiri/kanan | [ISI] | [ISI] |
-| 4 | Respon terhadap dorongan ringan | [ISI] | [ISI] |
- 
-**Kesimpulan uji:** [ISI: robot sudah / belum mampu berdiri dan bergerak dengan stabil, beserta kondisi yang masih bermasalah].
+| 1 | Berdiri seimbang diam tanpa penyangga | Berhasil (`> 10 detik`) | Sudut Kalman terjaga di sekitar `0,58° ± 1,5°` di lantai datar; osilasi kecil mereda sendiri tanpa overshoot PWM maupun pemutusan driver `L298N`. |
+| 2 | Bergerak maju/mundur lewat remote Wi-Fi (`W/S`) | Stabil (dasar) | Robot bergerak maju dan mundur dengan kecepatan seimbang (`drivePwm = 40`) tanpa jatuh. Saat tombol ditahan lama muncul jeda koreksi singkat dari `Rem Anti-Meluncur` agar posisi tetap tegak. |
+| 3 | Belok kiri/kanan (`A/D`) | Stabil | Robot berputar kiri dan kanan di tempat tanpa jatuh; arah belok sempat tertukar pada uji awal dan telah diperbaiki pada firmware `v2.9`. |
+| 4 | Respon terhadap dorongan ringan | Belum diuji terukur | Belum dilakukan uji gaya dorong dengan alat ukur khusus; pada uji berdiri bebas, gangguan kemiringan kecil (sekitar `±2°`) masih dapat dikoreksi kembali ke posisi tegak. |
+
+**Kesimpulan uji:** Robot **sudah mampu berdiri mandiri dengan stabil** (`> 10 detik` pada lantai datar) serta **sudah mampu bergerak maju, mundur, dan berbelok kiri/kanan dengan stabil** melalui remote Wi-Fi. Keterbatasan yang masih ada adalah gerak maju/mundur kontinu penuh masih diselingi koreksi singkat penyeimbang karena tidak memakai encoder, serta stabilitas sangat bergantung pada kecukupan tegangan baterai `3x 18650`. Uji lintasan resmi Bunker (CP1-CP3) belum dilakukan dan dijadwalkan pada sesi demo.
  
 ---
  
@@ -226,17 +226,20 @@ Berikut kendala nyata yang ditemui selama proses perancangan, pencetakan 3D, dan
    - Pelat `base_deck.stl` (`4.0 mm`) yang digabung dengan alas `jga25_motor_bracket.stl` (`4.5 mm`) menghasilkan ketebalan `8.5 mm` sehingga baut `M3 x 10 mm` menyisakan ulir terlalu pendek untuk mengunci mur; diatasi dengan membuat cekungan tipis (*countersink*) pada lubang atau memakai baut lebih panjang (`M3 x 14/16 mm`).
    - Sebaliknya, pada sisi muka motor `JGA25-370` (tebal dinding bracket `4.5 mm`), baut `M3 x 10 mm` terlalu panjang dan berisiko mengganjal roda gigi dalam gearbox; diatasi dengan menyelipkan 1-2 buah Mur M3 di bawah kepala baut sebagai ring ganjal agar ulir yang masuk ke bodi motor hanya ~`3 mm`.
    - Ulir *male* pada spacer M3 `50 mm` (`6 mm`) menyisakan sedikit ulir saat menembus deck `3.6-4.0 mm`, serta lubang hasil cetak 3D sedikit menyusut; diatasi dengan membersihkan lubang mekanis dan menyusun urutan baut `M3 x 10 mm` dari bawah `base_deck` langsung masuk ke sisi *female* spacer.
-3. **Ketersediaan Holder 3S & Pemisahan Jalur Daya 18650:** Karena daya menggunakan `3x 18650` seri (`11.1-12.6V`) dan bukan baterai LiPo pabrikan, konfigurasi holder dirakit menjadi 3S seri (dengan pengecekan tegangan akhir via multimeter), kabel daya 12V dirangkap 2 helai untuk mengurangi rugi tegangan, serta ditambah kapasitor `1000uF/25V` pada jalur motor (`+12V`) dan satu lagi pada jalur logika (`+5.00V`) untuk menjaga tegangan dari `LM2596` tetap tenang.
-4. **Deadzone & Torsi Motor `1000 RPM` dengan `L298N`:** Motor pinjaman lab bertipe `1000 RPM` memiliki torsi lebih rendah dibanding versi `300 RPM`, ditambah `L298N` memiliki *voltage drop* sekitar `2V`. Evaluasi dan penanganannya dilakukan dengan menjaga bobot sasis tetap ringan, menyetel kompensasi `DEFAULT_PWM_DEADZONE` melalui program uji [test/test_motor_pwm/main.cpp](test/test_motor_pwm/main.cpp) (nilai akhir `24`), menurunkan frekuensi PWM menjadi `2 kHz` agar torsi `L298N` lebih optimal, serta menempatkan modul `MPU6500` di lantai 2 (`middle_pcb_deck`).
+3. **Ketersediaan Holder 3S & Pemisahan Jalur Daya 18650:** Karena daya menggunakan `3x 18650` seri (`11.1-12.6V`) dan bukan baterai LiPo pabrikan, konfigurasi holder dirakit menjadi 3S seri (dengan pengecekan tegangan akhir via multimeter) serta dipasang dua kapasitor `1000uF/25V` pada jalur motor (`+12V`) dan jalur logika (`+5.00V`) agar tegangan keluaran `LM2596` tetap tenang. Saat baterai habis hingga turun ke `5 V` pada sesi uji panjang, robot kehilangan keseimbangan dan Wi-Fi terputus-putus hingga baterai diisi ulang.
+4. **Deadzone & Torsi Motor `1000 RPM` dengan `L298N`:** Motor pinjaman lab bertipe `1000 RPM` memiliki torsi lebih rendah dibanding versi `300 RPM`, ditambah `L298N` memiliki *voltage drop* sekitar `2V`. Penanganannya dilakukan dengan menjaga bobot sasis tetap ringan, memverifikasi arah putar motor via [test/test_motor_pwm/main.cpp](test/test_motor_pwm/main.cpp), menurunkan frekuensi PWM ke `2 kHz` agar torsi `L298N` lebih optimal, menyetel `DEFAULT_PWM_DEADZONE = 24` dan `DEFAULT_MAX_PWM = 185` lewat uji tuning langsung pada web remote, serta memasang `MPU6500` pada lantai 2 (`middle_pcb_deck`). Penambahan bantalan peredam getaran khusus di bawah `MPU6500` belum dipasang dan dapat menjadi rencana perbaikan lanjutan bila diperlukan.
 5. **Rakitan Tanpa Encoder:** Encoder 6-pin pada motor tidak dipasang, sehingga umpan balik kecepatan roda tidak tersedia. Sebagai gantinya, peredam gerak meluncur memakai estimasi `filteredPwm` di firmware dengan gain rem anti-meluncur `0,018`.
-6. **Kendala Tambahan Saat Tuning & Uji Keseimbangan:** `[ISI TEMUAN TAMBAHAN SETELAH TUNING & UJI KESEIMBANGAN SELESAI]`
+6. **Kendala Tambahan Saat Tuning & Uji Keseimbangan Dasar:**
+   - Piringan magnet encoder di belakang motor kanan sempat bergesekan dengan PCB encoder hingga poros seret; diatasi dengan menggeser piringan magnet mundur sekitar `1 - 1,5 mm`.
+   - Driver `L298N` sempat memutus keluaran motor sesaat (proteksi arus lebih/panas) dan ESP32 mengalami *brownout* ketika getaran tinggi pada `Max PWM` `210 - 255` dan `Deadzone` `42 - 75`; diatasi dengan membatasi `Max PWM = 185`, menurunkan `Deadzone = 24`, dan menyetel `Kp = 65,0`, `Kd = 3,40`, `Ki = 0,00`.
+   - Pada uji kendali gerak awal, perintah maju/mundur membuat robot langsung jatuh dan arah belok `A/D` tertukar; diatasi pada firmware `v2.9` dengan mempertahankan `Rem Anti-Meluncur` dalam mode *closed-loop cruise* (`drivePwm = 40`) dan memperbaiki tanda `turnOffset`.
  
 ---
  
 ## 8. Kesimpulan dan Video Demonstrasi
  
-- **Kesimpulan Sementara (Progres Saat Ini):** Struktur mekanik tiga tingkat berbasis 3D print (`base_deck`, `middle_pcb_deck`, `top_battery_deck`, dan `2x jga25_motor_bracket`), arsitektur pemisah daya 12V/5V/3.3V, serta seluruh kode uji (`test_imu_offset`, `test_motor_pwm`) dan firmware dual-core (`src/main.cpp` dengan Kalman Filter 200 Hz + Wi-Fi Web Remote) telah selesai dibangun dan lolos kompilasi pada PlatformIO. `[ISI RINGKASAN PENCAPAIAN AKHIR SETELAH UJI COBA BERDIRI & BERGERAK]`
-- **Tautan Video Demonstrasi:** `[ISI LINK YOUTUBE / GOOGLE DRIVE VIDEO DEMO ROBOT BERJALAN]`
+- **Kesimpulan (Hasil Uji Keseimbangan Dasar):** Struktur mekanik tiga tingkat berbasis 3D print (`base_deck`, `middle_pcb_deck`, `top_battery_deck`, dan `2x jga25_motor_bracket`), arsitektur pemisah daya 12V/5V/3.3V, program uji (`test_imu_offset`, `test_motor_pwm`), serta firmware dual-core (`src/main.cpp` dengan Kalman Filter 200 Hz, `Rem Anti-Meluncur` tanpa encoder, dan Wi-Fi Web Remote + Serial Plotter) telah selesai dibangun dan diuji. Pada uji keseimbangan dasar di lantai datar, robot berhasil berdiri stabil lebih dari `10 detik` (`Kp = 65,0`, `Ki = 0,00`, `Kd = 3,40`, `velKp = 0,018`, `SP = 0,58°`, `DZ = 24`, `Max PWM = 185`) serta dapat dikendalikan maju, mundur, dan berbelok kiri/kanan tanpa jatuh (`drivePwm = 40`). Uji lintasan resmi Bunker (CP1-CP3) dijadwalkan dilakukan saat sesi demo.
+- **Tautan Video Demonstrasi:** *[Belum diunggah; perlu konfirmasi ke asisten apakah tautan video demonstrasi masih diwajibkan]*
  
 ---
  
@@ -247,7 +250,7 @@ FP-Embed-SelfBalancingRobot-Kelompok13/
 ├── src/            # Firmware utama dual-core (main.cpp, config.h, imu_filter.h, motor_control.h, web_remote.h)
 ├── test/           # Program uji terpisah (test_imu_offset & test_motor_pwm)
 ├── 3d_print/       # File STL watertight sasis 3 tingkat & bracket motor 25 mm + generator Python
-├── assets/         # Dokumentasi gambar (foto robot, slicing, skematik, nota, web remote, serial plotter)
+├── assets/         # Dokumentasi gambar (foto robot, slicing, skematik, nota, web remote)
 ├── platformio.ini  # Konfigurasi build dual-board (esp32-s3 & esp32dev)
 └── README.md       # Laporan lengkap proyek
 ```
