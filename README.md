@@ -2,7 +2,7 @@
 
 Laporan Final Project Praktikum Sistem Mikroprosesor dan Sistem Tertanam 2026/2027, Laboratorium B401, Departemen Teknik Komputer, Institut Teknologi Sepuluh Nopember (ITS).
 
-> **Status Dokumen:** Draft laporan berdasarkan progres perakitan mekanik, elektronika, dan firmware sejauh ini. Bagian bertanda `[ISI ...]` disiapkan untuk dilengkapi segera setelah kalibrasi akhir, pengujian lintasan, dan pengambilan foto/video selesai.
+> **Status Dokumen:** Draft laporan berdasarkan progres perakitan mekanik, elektronika, dan firmware sejauh ini. Bagian bertanda `[ISI ...]` disiapkan untuk dilengkapi segera setelah kalibrasi akhir, pengujian keseimbangan, dan pengambilan foto/video selesai.
 
 ---
 
@@ -46,9 +46,25 @@ Sasis robot dibangun dengan model menara tiga tingkat (*sandwich deck*) hasil ce
 | 5 | Roda & Coupling | Roda karet `65 mm` + Hex Brass Coupling lubang as `4 mm` | Beli Mandiri | 2 set |
 | 6 | Baterai & Charger | `3x Baterai 18650` dirangkai seri (`11.1V` nominal / `12.6V` penuh) + Holder + Charger 18650 | Beli Mandiri | 1 set |
 | 7 | Regulator Daya Logika | Step-Down Buck Converter `LM2596` (dikalibrasi output `5.00V`) | Beli Mandiri | 2 pcs *(1 pakai, 1 cadangan)* |
-| 8 | Sasis 3D Print | 3 Deck (`base_deck`, `middle_pcb_deck`, `top_battery_deck`) + `2x jga25_motor_bracket` (PLA, Creality Ender-3 V3) | 3D Printer Bunker | 1 set |
+| 8 | Sasis 3D Print | 3 Deck (`base_deck`, `middle_pcb_deck`, `top_battery_deck`) + `2x jga25_motor_bracket` (PLA) | 3D Printer Bunker | 1 set |
 | 9 | Spacer & Baut M3 | Spacer kuningan M3 `50 mm` (12 pcs; 8 dipakai) + Baut `M3 x 10 mm` + Mur M3 | Beli Mandiri | 1 set |
 | 10 | PCB, Proteksi, & Kabel | Perfboard `7x9 cm` (2 pcs), Pin Female Header 1x40 (4 strip), Elko `1000uF/25V` (2 pcs), Saklar `I/O` 2-pin (2 pcs), Kabel Jumper M-F & F-F, Kabel daya 1 m, Double Tape, Cable Ties | Beli Mandiri | 1 paket |
+
+### Dokumentasi Fisik Robot
+
+| Tampak Atas | Tampak Depan |
+| :---: | :---: |
+| ![Tampak atas](assets/atas.png) | ![Tampak depan](assets/depan.png) |
+
+| Tampak Samping | Tampak Belakang |
+| :---: | :---: |
+| ![Tampak samping](assets/samping.png) | ![Tampak belakang](assets/belakang.png) |
+
+### Proses Pencetakan 3D Sasis
+
+Seluruh komponen sasis (3 deck dan 2 bracket motor) disusun dalam satu plate dan dicetak dengan filamen Generic PLA (nozzle 0,4 mm, profil 0.20 mm Standard, infill 20% pola Gyroid; profil slicer Bambu Lab A1). Estimasi dari slicer: filamen 31,28 m (93,28 g) dengan waktu cetak total 3 jam 21 menit.
+
+![Hasil slicing sasis](assets/slicing.png)
 
 ---
 
@@ -85,7 +101,7 @@ flowchart TD
     ESP -->|"Pin 3V3 Bersih"| ENC_VCC["Encoder Kiri & Kanan (Kabel Biru VCC 3.3V)"]
 ```
 
-*(Gambar skematik wiring detail dan foto rakitan fisik ditempatkan di folder `assets/`).*
+Foto rakitan wiring dapat dilihat pada dokumentasi fisik di bagian 3 (`assets/depan.png` dan `assets/belakang.png`).
 
 ### 4.c. Tabel Pinout (Sesuai `src/config.h`)
 
@@ -142,10 +158,10 @@ Suku turunan menggunakan laju sudut gyroscope bebas-bias ($\omega_{\text{gyro}}$
 - **`Kp Encoder` (`velKp`):** `[ISI NILAI]`
 
 ---
+
 ## 6. Hasil Pengujian dan Data Eksperimen
 
-Pengujian di lintasan resmi (CP1-CP3) dilakukan saat sesi presentasi, sehingga
-data di bawah adalah hasil uji keseimbangan dasar dan ujicoba mandiri di meja/lantai.
+Pengujian di lintasan resmi (CP1-CP3) dilakukan saat sesi presentasi, sehingga data di bawah adalah hasil uji keseimbangan dasar dan ujicoba mandiri di meja/lantai.
 
 ### Tabel Hasil Uji Keseimbangan Dasar
 
@@ -157,6 +173,9 @@ data di bawah adalah hasil uji keseimbangan dasar dan ujicoba mandiri di meja/la
 | 4 | Respon terhadap dorongan ringan | [ISI] | [ISI] |
 
 **Kesimpulan uji:** [ISI: robot sudah / belum mampu berdiri dan bergerak dengan stabil, beserta kondisi yang masih bermasalah].
+
+---
+
 ## 7. Analisis Kendala dan Evaluasi
 
 Berikut kendala nyata yang ditemui selama proses perancangan, pencetakan 3D, dan perakitan sejauh ini beserta penanganan yang dilakukan:
@@ -168,13 +187,13 @@ Berikut kendala nyata yang ditemui selama proses perancangan, pencetakan 3D, dan
    - Ulir *male* pada spacer M3 `50 mm` (`6 mm`) menyisakan sedikit ulir saat menembus deck `3.6-4.0 mm`, serta lubang hasil cetak 3D sedikit menyusut; diatasi dengan membersihkan lubang mekanis dan menyusun urutan baut `M3 x 10 mm` dari bawah `base_deck` langsung masuk ke sisi *female* spacer.
 3. **Ketersediaan Holder 3S & Pemisahan Jalur Daya 18650:** Karena daya menggunakan `3x 18650` seri (`11.1-12.6V`) dan bukan baterai LiPo pabrikan, konfigurasi holder dirakit menjadi 3S seri (dengan pengecekan tegangan akhir via multimeter), kabel daya 12V dirangkap 2 helai untuk mengurangi rugi tegangan, serta ditambah `2x Elko 1000uF/25V` paralel di jalur motor untuk menjaga tegangan logika `5.00V` dari `LM2596` tetap tenang.
 4. **Deadzone & Torsi Motor `1000 RPM` dengan `L298N`:** Motor pinjaman lab bertipe `1000 RPM` memiliki torsi lebih rendah dibanding versi `300 RPM`, ditambah `L298N` memiliki *voltage drop* sekitar `2V`. Evaluasi dan penanganannya dilakukan dengan menjaga bobot sasis tetap ringan, menyetel kompensasi `DEFAULT_PWM_DEADZONE` melalui program uji [test/test_motor_pwm/main.cpp](test/test_motor_pwm/main.cpp), serta menempatkan modul `MPU6500` sejajar poros roda beralaskan bantalan peredam getaran.
-5. **Kendala Tambahan Saat Tuning & Uji Lintasan:** `[ISI TEMUAN TAMBAHAN SETELAH PHASE 5-7 SELESAI]`
+5. **Kendala Tambahan Saat Tuning & Uji Keseimbangan:** `[ISI TEMUAN TAMBAHAN SETELAH TUNING & UJI KESEIMBANGAN SELESAI]`
 
 ---
 
 ## 8. Kesimpulan dan Video Demonstrasi
 
-- **Kesimpulan Sementara (Progres Saat Ini):** Struktur mekanik tiga tingkat berbasis 3D print (`base_deck`, `middle_pcb_deck`, `top_battery_deck`, dan `2x jga25_motor_bracket`), arsitektur pemisah daya 12V/5V/3.3V, serta seluruh kode uji (`test_imu_offset`, `test_motor_pwm`) dan firmware dual-core (`src/main.cpp` dengan Kalman Filter 200 Hz + Wi-Fi Web Remote) telah selesai dibangun dan lolos kompilasi pada PlatformIO. `[ISI RINGKASAN PENCAPAIAN AKHIR SETELAH UJI COBA BERDIRI & LINTASAN]`
+- **Kesimpulan Sementara (Progres Saat Ini):** Struktur mekanik tiga tingkat berbasis 3D print (`base_deck`, `middle_pcb_deck`, `top_battery_deck`, dan `2x jga25_motor_bracket`), arsitektur pemisah daya 12V/5V/3.3V, serta seluruh kode uji (`test_imu_offset`, `test_motor_pwm`) dan firmware dual-core (`src/main.cpp` dengan Kalman Filter 200 Hz + Wi-Fi Web Remote) telah selesai dibangun dan lolos kompilasi pada PlatformIO. `[ISI RINGKASAN PENCAPAIAN AKHIR SETELAH UJI COBA BERDIRI & BERGERAK]`
 - **Tautan Video Demonstrasi:** `[ISI LINK YOUTUBE / GOOGLE DRIVE VIDEO DEMO ROBOT BERJALAN]`
 
 ---
@@ -186,7 +205,7 @@ FP-Embed-SelfBalancingRobot-Kelompok13/
 ├── src/            # Firmware utama dual-core (main.cpp, config.h, imu_filter.h, motor_control.h, web_remote.h)
 ├── test/           # Program uji terpisah (test_imu_offset & test_motor_pwm)
 ├── 3d_print/       # File STL watertight sasis 3 tingkat & bracket motor 25 mm + generator Python
-├── assets/         # Dokumentasi gambar (blok diagram, skematik wiring, grafik Serial Plotter, foto robot)
+├── assets/         # Dokumentasi gambar (foto robot, hasil slicing, skematik wiring)
 ├── platformio.ini  # Konfigurasi build dual-board (esp32dev & esp32-s3)
 └── README.md       # Laporan lengkap proyek
 ```
