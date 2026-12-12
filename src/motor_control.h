@@ -58,14 +58,23 @@ public:
 
     int deadzone() const { return deadzone_; }
 
+    void setMaxPwm(int maxPwm) {
+        maxPwm_ = constrain(maxPwm, 60, MOTOR_PWM_MAX);
+    }
+
+    int maxPwm() const { return maxPwm_; }
+
     void drive(int leftCmd, int rightCmd, bool applyDeadzone = true) {
         digitalWrite(PIN_MOTOR_STBY, HIGH);
 
         int outL = INVERT_LEFT_MOTOR ? -leftCmd : leftCmd;
         int outR = INVERT_RIGHT_MOTOR ? -rightCmd : rightCmd;
 
-        lastLeftPwm_ = setChannel(PIN_MOTOR_AIN1, PIN_MOTOR_AIN2, PIN_MOTOR_PWMA, 0, outL, applyDeadzone);
-        lastRightPwm_ = setChannel(PIN_MOTOR_BIN1, PIN_MOTOR_BIN2, PIN_MOTOR_PWMB, 1, outR, applyDeadzone);
+        int appliedL = setChannel(PIN_MOTOR_AIN1, PIN_MOTOR_AIN2, PIN_MOTOR_PWMA, 0, outL, applyDeadzone);
+        int appliedR = setChannel(PIN_MOTOR_BIN1, PIN_MOTOR_BIN2, PIN_MOTOR_PWMB, 1, outR, applyDeadzone);
+        // Kembalikan ke tanda gerak logis (+ maju, - mundur) agar telemetri & grafik PWM tidak saling meniadakan.
+        lastLeftPwm_ = INVERT_LEFT_MOTOR ? -appliedL : appliedL;
+        lastRightPwm_ = INVERT_RIGHT_MOTOR ? -appliedR : appliedR;
     }
 
     void stop() {
@@ -118,11 +127,12 @@ private:
 
         bool forward = (cmd > 0);
         int mag = abs(cmd);
-        if (applyDeadzone && deadzone_ > 0) {
-            // Kompensasi friksi statis gearbox agar torsi langsung keluar sejak error sudut kecil.
-            mag = deadzone_ + ((mag * (MOTOR_PWM_MAX - deadzone_)) / MOTOR_PWM_MAX);
+        int effDz = min(deadzone_, maxPwm_);
+        if (applyDeadzone && effDz > 0) {
+            // Kompensasi friksi statis gearbox tetap dibatasi agar tidak melewati maxPwm_.
+            mag = effDz + ((mag * (maxPwm_ - effDz)) / maxPwm_);
         }
-        mag = constrain(mag, 0, MOTOR_PWM_MAX);
+        mag = constrain(mag, 0, maxPwm_);
 
         digitalWrite(in1, forward ? HIGH : LOW);
         digitalWrite(in2, forward ? LOW : HIGH);
@@ -131,6 +141,7 @@ private:
     }
 
     int deadzone_ = DEFAULT_PWM_DEADZONE;
+    int maxPwm_ = MOTOR_PWM_MAX;
     int lastLeftPwm_ = 0;
     int lastRightPwm_ = 0;
 };

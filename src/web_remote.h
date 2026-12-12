@@ -1,6 +1,7 @@
 #pragma once
 #include <Arduino.h>
 #include <WiFi.h>
+#include <ESPmDNS.h>
 #include <WebServer.h>
 #include <Preferences.h>
 #include "config.h"
@@ -22,6 +23,8 @@ struct SharedRobotState {
     float velKp = DEFAULT_VEL_KP;
     float baseSetpointDeg = DEFAULT_BASE_SETPOINT_DEG;
     int pwmDeadzone = DEFAULT_PWM_DEADZONE;
+    int maxPwm = DEFAULT_MAX_PWM;
+    int drivePwm = DEFAULT_DRIVE_PWM;
 
     float cmdForward = 0.0f; // Rentang -1.0 (mundur) s/d +1.0 (maju)
     float cmdTurn = 0.0f;    // Rentang -1.0 (kiri) s/d +1.0 (kanan)
@@ -50,6 +53,10 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
   --danger: #B3261E;
   --danger-fg: #FFFFFF;
   --track: #5C6470;
+  --c-kalman: #0B57D0;
+  --c-raw: #9A3412;
+  --c-sp: #116329;
+  --c-pwm: #B3261E;
   --target-size: 44px;
 }
 html[data-theme="dark"] {
@@ -63,13 +70,18 @@ html[data-theme="dark"] {
   --danger: #F28B82;
   --danger-fg: #200A08;
   --track: #8A94A6;
+  --c-kalman: #669DF6;
+  --c-raw: #FDBA74;
+  --c-sp: #4ADE80;
+  --c-pwm: #F28B82;
 }
 *, *::before, *::after { box-sizing: border-box; }
+html, body, .shell, .panel { overflow-anchor: none; }
 body {
   margin: 0;
   padding: max(0.75rem, env(safe-area-inset-top, 0px))
            max(0.75rem, env(safe-area-inset-right, 0px))
-           max(1.25rem, env(safe-area-inset-bottom, 0px))
+           calc(2.5rem + env(safe-area-inset-bottom, 0px))
            max(0.75rem, env(safe-area-inset-left, 0px));
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: clamp(0.95rem, 0.9rem + 0.25vw, 1.05rem);
@@ -159,6 +171,7 @@ code { overflow-wrap: anywhere; }
   border-radius: 4px;
   background: var(--surface);
   padding: 0.65rem 0.85rem;
+  min-block-size: 3.75rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -242,9 +255,12 @@ code { overflow-wrap: anywhere; }
 }
 .metric dd {
   margin: 0.15rem 0 0 0;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .slider-group {
@@ -312,6 +328,127 @@ input[type="range"]::-moz-range-thumb {
   gap: 0.55rem;
   margin-block-start: 0.85rem;
 }
+.panel-serial {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+}
+.serial-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-block-end: 0.7rem;
+}
+.serial-head h2 { margin: 0; }
+.serial-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.serial-grid {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 56rem) {
+  .serial-grid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.serial-col {
+  min-inline-size: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+.trace-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.trace-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-block-size: var(--target-size);
+  padding: 0.25rem 0.65rem;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.trace-toggle input[type="checkbox"] {
+  min-block-size: auto;
+  min-inline-size: auto;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  margin: 0;
+  cursor: pointer;
+}
+.swatch {
+  inline-size: 0.85rem;
+  block-size: 0.28rem;
+  border-radius: 2px;
+  display: inline-block;
+}
+.plot-wrap {
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  padding: 0.35rem;
+}
+.plot-canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 14.5rem;
+}
+.serial-status {
+  margin: 0 0 0.65rem 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  min-block-size: 2.8rem;
+  contain: layout style;
+}
+.serial-details {
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.serial-details summary {
+  cursor: pointer;
+  padding: 0.65rem 0.75rem;
+  min-block-size: var(--target-size);
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  user-select: none;
+}
+.serial-details summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.serial-log {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border-top: 1.5px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  block-size: 13.5rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  white-space: pre;
+}
+.serial-log:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -320,7 +457,7 @@ input[type="range"]::-moz-range-thumb {
   <header class="topbar">
     <div class="topbar-meta">
       <h1>Self-Balancing Robot Kelompok 13</h1>
-      <p class="draft-note">Lab B401 Teknik Komputer ITS (Draft antarmuka tanpa DESIGN.md)</p>
+      <p class="draft-note">Lab B401 Teknik Komputer ITS (v2.9, draft antarmuka tanpa DESIGN.md)</p>
     </div>
     <div class="topbar-actions">
       <button type="button" id="btn-theme" class="btn">Tema Gelap</button>
@@ -386,7 +523,7 @@ input[type="range"]::-moz-range-thumb {
               <label for="sl-kp">Kp (Respon Kemiringan)</label>
               <span id="lbl-kp">18.0</span>
             </div>
-            <input type="range" id="sl-kp" min="0" max="60" step="0.5" value="18.0">
+            <input type="range" id="sl-kp" min="0" max="120" step="0.5" value="18.0">
           </div>
 
           <div class="slider-row">
@@ -394,7 +531,7 @@ input[type="range"]::-moz-range-thumb {
               <label for="sl-kd">Kd (Peredam Kecepatan Jatuh)</label>
               <span id="lbl-kd">0.65</span>
             </div>
-            <input type="range" id="sl-kd" min="0" max="4" step="0.05" value="0.65">
+            <input type="range" id="sl-kd" min="0" max="10" step="0.05" value="0.65">
           </div>
 
           <div class="slider-row">
@@ -402,12 +539,12 @@ input[type="range"]::-moz-range-thumb {
               <label for="sl-ki">Ki (Koreksi Error Statis)</label>
               <span id="lbl-ki">0.80</span>
             </div>
-            <input type="range" id="sl-ki" min="0" max="15" step="0.1" value="0.80">
+            <input type="range" id="sl-ki" min="0" max="40" step="0.2" value="0.80">
           </div>
 
           <div class="slider-row">
             <div class="slider-head">
-              <label for="sl-vkp">Kp Encoder (Kunci Titik Diam)</label>
+              <label for="sl-vkp">Rem Anti-Meluncur (Drift / Encoder)</label>
               <span id="lbl-vkp">0.015</span>
             </div>
             <input type="range" id="sl-vkp" min="0" max="0.08" step="0.002" value="0.015">
@@ -416,9 +553,9 @@ input[type="range"]::-moz-range-thumb {
           <div class="slider-row">
             <div class="slider-head">
               <label for="sl-sp">Setpoint Alami (derajat)</label>
-              <span id="lbl-sp">0.0</span>
+              <span id="lbl-sp">0.00</span>
             </div>
-            <input type="range" id="sl-sp" min="-8" max="8" step="0.1" value="0.0">
+            <input type="range" id="sl-sp" min="-8" max="8" step="0.02" value="0.00">
           </div>
 
           <div class="slider-row">
@@ -429,12 +566,60 @@ input[type="range"]::-moz-range-thumb {
             <input type="range" id="sl-dz" min="0" max="90" step="1" value="28">
           </div>
 
+          <div class="slider-row">
+            <div class="slider-head">
+              <label for="sl-mpwm">Batas Maksimum PWM</label>
+              <span id="lbl-mpwm">255</span>
+            </div>
+            <input type="range" id="sl-mpwm" min="60" max="255" step="5" value="255">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head">
+              <label for="sl-drv">Kecepatan Maju / Mundur (PWM)</label>
+              <span id="lbl-drv">45</span>
+            </div>
+            <input type="range" id="sl-drv" min="10" max="120" step="5" value="45">
+          </div>
+
           <div class="tuning-actions">
             <button type="submit" class="btn btn-primary">Simpan Permanen ke Flash ESP32</button>
             <button type="button" id="btn-zero-enc" class="btn">Nolkan Titik Encoder</button>
           </div>
           <p id="tune-feedback" class="hint" aria-live="polite"></p>
         </form>
+      </section>
+
+      <section class="panel panel-serial" aria-labelledby="heading-serial">
+        <div class="serial-head">
+          <h2 id="heading-serial">Serial Plotter &amp; Monitor (Wi-Fi)</h2>
+          <div class="serial-actions">
+            <button type="button" id="btn-plot-scale" class="btn">Skala: +/-15 deg</button>
+            <button type="button" id="btn-plot-pause" class="btn">Jeda</button>
+            <button type="button" id="btn-plot-clear" class="btn">Bersihkan</button>
+            <button type="button" id="btn-plot-csv" class="btn">Unduh CSV</button>
+          </div>
+        </div>
+        <p id="serial-status" class="serial-status">Belum ada sampel masuk. Hubungkan Wi-Fi ke Kelompok13-SBR untuk merekam grafik dan log.</p>
+        <div class="serial-grid">
+          <div class="serial-col">
+            <div class="trace-bar" role="group" aria-label="Pilih kurva grafik">
+              <label class="trace-toggle"><input type="checkbox" id="tr-kalman" checked><span class="swatch" style="background:var(--c-kalman)"></span>Kalman (deg)</label>
+              <label class="trace-toggle"><input type="checkbox" id="tr-raw" checked><span class="swatch" style="background:var(--c-raw)"></span>Raw (deg)</label>
+              <label class="trace-toggle"><input type="checkbox" id="tr-sp" checked><span class="swatch" style="background:var(--c-sp)"></span>Setpoint</label>
+              <label class="trace-toggle"><input type="checkbox" id="tr-pwm" checked><span class="swatch" style="background:var(--c-pwm)"></span>PWM / 10</label>
+            </div>
+            <div class="plot-wrap">
+              <canvas id="plot-canvas" class="plot-canvas" aria-label="Grafik sudut Kalman, Raw, Setpoint, dan PWM secara langsung"></canvas>
+            </div>
+          </div>
+          <div class="serial-col">
+            <details id="serial-details" class="serial-details">
+              <summary>Log Serial Monitor (terbaru di atas)</summary>
+              <pre id="serial-log" class="serial-log" aria-label="Log pembacaan serial langsung">Menunggu data dari 192.168.4.1...</pre>
+            </details>
+          </div>
+        </div>
       </section>
     </div>
   </main>
@@ -473,15 +658,18 @@ input[type="range"]::-moz-range-thumb {
   }
   btnTheme.addEventListener('click', function() {
     applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    if (typeof drawPlot === 'function') drawPlot();
   });
 
   const sliders = [
-    { id: 'sl-kp',  lbl: 'lbl-kp',  key: 'kp',  digits: 1, unit: '' },
-    { id: 'sl-kd',  lbl: 'lbl-kd',  key: 'kd',  digits: 2, unit: '' },
-    { id: 'sl-ki',  lbl: 'lbl-ki',  key: 'ki',  digits: 2, unit: '' },
-    { id: 'sl-vkp', lbl: 'lbl-vkp', key: 'vkp', digits: 3, unit: '' },
-    { id: 'sl-sp',  lbl: 'lbl-sp',  key: 'sp',  digits: 1, unit: ' deg' },
-    { id: 'sl-dz',  lbl: 'lbl-dz',  key: 'dz',  digits: 0, unit: ' PWM' }
+    { id: 'sl-kp',   lbl: 'lbl-kp',   key: 'kp',   digits: 1, unit: '' },
+    { id: 'sl-kd',   lbl: 'lbl-kd',   key: 'kd',   digits: 2, unit: '' },
+    { id: 'sl-ki',   lbl: 'lbl-ki',   key: 'ki',   digits: 2, unit: '' },
+    { id: 'sl-vkp',  lbl: 'lbl-vkp',  key: 'vkp',  digits: 3, unit: '' },
+    { id: 'sl-sp',   lbl: 'lbl-sp',   key: 'sp',   digits: 2, unit: ' deg' },
+    { id: 'sl-dz',   lbl: 'lbl-dz',   key: 'dz',   digits: 0, unit: ' PWM' },
+    { id: 'sl-mpwm', lbl: 'lbl-mpwm', key: 'mpwm', digits: 0, unit: ' PWM' },
+    { id: 'sl-drv',  lbl: 'lbl-drv',  key: 'drv',  digits: 0, unit: ' PWM' }
   ];
 
   function syncSliderVisual(el, lblEl, digits, unit) {
@@ -618,7 +806,10 @@ input[type="range"]::-moz-range-thumb {
     stopHoldDrive();
   });
 
+  let lastArmedUi = null;
   function updateArmButton() {
+    if (lastArmedUi === isArmed) return;
+    lastArmedUi = isArmed;
     if (isArmed) {
       btnArm.textContent = 'Matikan Motor';
       btnArm.className = 'btn btn-danger';
@@ -652,18 +843,233 @@ input[type="range"]::-moz-range-thumb {
     }).catch(function() {});
   });
 
+  const plotCanvas = document.getElementById('plot-canvas');
+  const plotCtx = plotCanvas.getContext('2d');
+  const serialDetails = document.getElementById('serial-details');
+  const serialLog = document.getElementById('serial-log');
+  const serialStatus = document.getElementById('serial-status');
+  const btnPlotScale = document.getElementById('btn-plot-scale');
+  const btnPlotPause = document.getElementById('btn-plot-pause');
+  const btnPlotClear = document.getElementById('btn-plot-clear');
+  const btnPlotCsv = document.getElementById('btn-plot-csv');
+  const trKalman = document.getElementById('tr-kalman');
+  const trRaw = document.getElementById('tr-raw');
+  const trSp = document.getElementById('tr-sp');
+  const trPwm = document.getElementById('tr-pwm');
+
+  const MAX_SAMPLES = 150;
+  const MAX_LOG_LINES = 20;
+  let samples = [];
+  let logLines = [];
+  let plotPaused = false;
+  let plotRange = 15;
+  let sampleStartMs = 0;
+  let lastLogPaintMs = 0;
+
+  function drawPlot() {
+    if (!plotCtx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(240, plotCanvas.clientWidth || 300);
+    const h = Math.max(160, plotCanvas.clientHeight || 220);
+    if (plotCanvas.width !== Math.round(w * dpr) || plotCanvas.height !== Math.round(h * dpr)) {
+      plotCanvas.width = Math.round(w * dpr);
+      plotCanvas.height = Math.round(h * dpr);
+    }
+    plotCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const cs = getComputedStyle(root);
+    const bg = cs.getPropertyValue('--surface').trim() || '#FFFFFF';
+    const border = cs.getPropertyValue('--border').trim() || '#5C6470';
+    const muted = cs.getPropertyValue('--muted').trim() || '#3D4652';
+    const cKalman = cs.getPropertyValue('--c-kalman').trim() || '#0B57D0';
+    const cRaw = cs.getPropertyValue('--c-raw').trim() || '#9A3412';
+    const cSp = cs.getPropertyValue('--c-sp').trim() || '#116329';
+    const cPwm = cs.getPropertyValue('--c-pwm').trim() || '#B3261E';
+
+    plotCtx.fillStyle = bg;
+    plotCtx.fillRect(0, 0, w, h);
+
+    const padL = 38, padR = 10, padT = 12, padB = 18;
+    const pw = w - padL - padR;
+    const ph = h - padT - padB;
+    const yRange = plotRange;
+    const ticks = (yRange === 15) ? [-15, -10, -5, 0, 5, 10, 15] : [-30, -15, 0, 15, 30];
+
+    function toY(v) {
+      const clamped = Math.max(-yRange, Math.min(yRange, v));
+      return padT + ((yRange - clamped) / (2 * yRange)) * ph;
+    }
+
+    plotCtx.font = '11px ui-monospace, Consolas, monospace';
+    plotCtx.textAlign = 'right';
+    plotCtx.textBaseline = 'middle';
+    ticks.forEach(function(tick) {
+      const y = Math.round(toY(tick)) + 0.5;
+      plotCtx.strokeStyle = border;
+      plotCtx.globalAlpha = (tick === 0) ? 0.65 : 0.25;
+      plotCtx.lineWidth = (tick === 0) ? 1.5 : 1;
+      plotCtx.beginPath();
+      plotCtx.moveTo(padL, y);
+      plotCtx.lineTo(w - padR, y);
+      plotCtx.stroke();
+      plotCtx.globalAlpha = 1;
+      plotCtx.fillStyle = muted;
+      plotCtx.fillText((tick > 0 ? '+' : '') + tick, padL - 5, y);
+    });
+
+    if (samples.length < 2) {
+      plotCtx.fillStyle = muted;
+      plotCtx.textAlign = 'center';
+      plotCtx.fillText('Menunggu minimal 2 sampel...', padL + pw / 2, padT + ph / 2);
+      return;
+    }
+
+    function drawSeries(key, color, dash, width) {
+      plotCtx.save();
+      plotCtx.strokeStyle = color;
+      plotCtx.lineWidth = width;
+      plotCtx.setLineDash(dash);
+      plotCtx.beginPath();
+      const n = samples.length;
+      const denom = Math.max(1, MAX_SAMPLES - 1);
+      const xOff = MAX_SAMPLES - n;
+      for (let i = 0; i < n; i++) {
+        const x = padL + ((xOff + i) / denom) * pw;
+        const y = toY(samples[i][key]);
+        if (i === 0) plotCtx.moveTo(x, y);
+        else plotCtx.lineTo(x, y);
+      }
+      plotCtx.stroke();
+      plotCtx.restore();
+    }
+
+    if (trRaw.checked) drawSeries('raw', cRaw, [4, 3], 1.5);
+    if (trSp.checked) drawSeries('sp', cSp, [2, 2], 1.75);
+    if (trPwm.checked) drawSeries('pwm10', cPwm, [], 1.5);
+    if (trKalman.checked) drawSeries('pitch', cKalman, [], 2.2);
+  }
+
+  function pushTelemetrySample(d) {
+    if (plotPaused) return;
+    const now = Date.now();
+    if (!sampleStartMs) sampleStartMs = now;
+    const tSec = ((now - sampleStartMs) / 1000).toFixed(1);
+    const pitch = Number(d.pitch);
+    const raw = Number(d.raw);
+    const sp = Number(d.sp);
+    const pwmL = Number(d.pwmL);
+    const pwmR = Number(d.pwmR);
+    const pwmAvg = (pwmL + pwmR) / 2;
+
+    samples.push({ t: tSec, raw: raw, pitch: pitch, sp: sp, pwmL: pwmL, pwmR: pwmR, pwm10: pwmAvg / 10 });
+    if (samples.length > MAX_SAMPLES) samples.shift();
+
+    const err = pitch - sp;
+    const line = '[' + tSec.padStart(5, ' ') + 's] Raw:' + raw.toFixed(2)
+      + ' Kalman:' + pitch.toFixed(2)
+      + ' SP:' + sp.toFixed(2)
+      + ' Err:' + (err >= 0 ? '+' : '') + err.toFixed(2)
+      + ' PWM:' + pwmL + '/' + pwmR;
+    logLines.unshift(line);
+    if (logLines.length > MAX_LOG_LINES) logLines.pop();
+
+    if (serialDetails.open && serialLog.scrollTop <= 4 && (now - lastLogPaintMs >= 500)) {
+      lastLogPaintMs = now;
+      serialLog.textContent = logLines.join('\n');
+    }
+    serialStatus.textContent = 'Kalman: ' + pitch.toFixed(2) + ' deg | Target: ' + sp.toFixed(2)
+      + ' deg | Error: ' + (err >= 0 ? '+' : '') + err.toFixed(2)
+      + ' deg | PWM: ' + pwmL + '/' + pwmR;
+    drawPlot();
+  }
+
+  serialDetails.addEventListener('toggle', function() {
+    if (serialDetails.open && logLines.length) {
+      serialLog.textContent = logLines.join('\n');
+    }
+  });
+  serialLog.addEventListener('scroll', function() {
+    if (serialDetails.open && serialLog.scrollTop <= 4 && logLines.length) {
+      serialLog.textContent = logLines.join('\n');
+    }
+  });
+
+  [trKalman, trRaw, trSp, trPwm].forEach(function(cb) {
+    cb.addEventListener('change', drawPlot);
+  });
+  window.addEventListener('resize', drawPlot);
+
+  btnPlotScale.addEventListener('click', function() {
+    plotRange = (plotRange === 15) ? 35 : 15;
+    btnPlotScale.textContent = 'Skala: +/-' + plotRange + ' deg';
+    drawPlot();
+  });
+
+  btnPlotPause.addEventListener('click', function() {
+    plotPaused = !plotPaused;
+    btnPlotPause.textContent = plotPaused ? 'Lanjut' : 'Jeda';
+    serialStatus.textContent = plotPaused
+      ? 'Plotter dan monitor dijeda (' + samples.length + ' sampel tersimpan).'
+      : 'Melanjutkan perekaman telemetri langsung...';
+  });
+
+  btnPlotClear.addEventListener('click', function() {
+    samples = [];
+    logLines = [];
+    sampleStartMs = 0;
+    serialLog.textContent = 'Log dibersihkan. Menunggu sampel berikutnya...';
+    serialStatus.textContent = 'Grafik dan log dibersihkan.';
+    drawPlot();
+  });
+
+  btnPlotCsv.addEventListener('click', function() {
+    if (!samples.length) {
+      serialStatus.textContent = 'Belum ada sampel untuk diunduh ke CSV.';
+      return;
+    }
+    const rows = ['time_s,raw_deg,kalman_deg,setpoint_deg,pwm_l,pwm_r'];
+    samples.forEach(function(s) {
+      rows.push([s.t, s.raw.toFixed(2), s.pitch.toFixed(2), s.sp.toFixed(2), s.pwmL, s.pwmR].join(','));
+    });
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'telemetri_kelompok13.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+    serialStatus.textContent = 'Berhasil mengunduh ' + samples.length + ' sampel ke telemetri_kelompok13.csv.';
+  });
+
+  drawPlot();
+
+  let pollTimer = null;
+  let lastConnState = '';
+  let pollFailCount = 0;
+  function scheduleNextPoll(ms) {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(pollState, ms);
+  }
+
   function pollState() {
+    clearTimeout(pollTimer);
     fetch('/api/state', { cache: 'no-store' })
       .then(function(r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       })
       .then(function(d) {
-        connBanner.setAttribute('data-state', 'ok');
-        connText.textContent = 'Terhubung ke ESP32 (192.168.4.1). Loop kendali 200 Hz aktif.';
-        btnRetry.hidden = true;
-        telemetryEmpty.hidden = true;
-        telemetryGrid.hidden = false;
+        pollFailCount = 0;
+        if (lastConnState !== 'ok') {
+          lastConnState = 'ok';
+          connBanner.setAttribute('data-state', 'ok');
+          connText.textContent = 'Terhubung ke ESP32 (' + (location.host || '192.168.4.1') + '). Loop kendali 200 Hz aktif.';
+          btnRetry.hidden = true;
+          telemetryEmpty.hidden = true;
+          telemetryGrid.hidden = false;
+        }
 
         document.getElementById('val-pitch').textContent = Number(d.pitch).toFixed(2) + ' deg';
         document.getElementById('val-raw').textContent = Number(d.raw).toFixed(2) + ' deg';
@@ -674,12 +1080,12 @@ input[type="range"]::-moz-range-thumb {
         isArmed = !!d.armed;
         updateArmButton();
         document.getElementById('val-posture').textContent = !isArmed
-          ? 'Motor Nonaktif'
-          : (d.fallen ? 'Cutoff Jatuh (>40 deg)' : 'Menjaga Seimbang');
+          ? 'Nonaktif'
+          : (d.fallen ? 'Cutoff >40 deg' : 'Seimbang');
 
         if (!syncedInitialParams) {
           syncedInitialParams = true;
-          const map = { kp: d.kp, kd: d.kd, ki: d.ki, vkp: d.vkp, sp: d.baseSp, dz: d.dz };
+          const map = { kp: d.kp, kd: d.kd, ki: d.ki, vkp: d.vkp, sp: d.baseSp, dz: d.dz, mpwm: d.mpwm, drv: d.drv };
           sliders.forEach(function(s) {
             if (map[s.key] !== undefined) {
               const el = document.getElementById(s.id);
@@ -688,17 +1094,24 @@ input[type="range"]::-moz-range-thumb {
             }
           });
         }
+
+        pushTelemetrySample(d);
+        scheduleNextPoll(140);
       })
       .catch(function() {
-        connBanner.setAttribute('data-state', 'error');
-        connText.textContent = 'Koneksi terputus dari 192.168.4.1. Pastikan Wi-Fi HP terhubung ke Kelompok13-SBR.';
-        btnRetry.hidden = false;
+        pollFailCount++;
+        if (pollFailCount >= 3 && lastConnState !== 'error') {
+          lastConnState = 'error';
+          connBanner.setAttribute('data-state', 'error');
+          connText.textContent = 'Koneksi terputus dari ' + (location.host || '192.168.4.1') + '. Periksa Wi-Fi perangkat dan daya robot.';
+          btnRetry.hidden = false;
+        }
+        scheduleNextPoll(500);
       });
   }
 
   btnRetry.addEventListener('click', pollState);
   pollState();
-  setInterval(pollState, 220);
 })();
 </script>
 </body>
@@ -719,14 +1132,50 @@ public:
         state_->velKp = prefs_.getFloat("vkp", DEFAULT_VEL_KP);
         state_->baseSetpointDeg = prefs_.getFloat("sp", DEFAULT_BASE_SETPOINT_DEG);
         state_->pwmDeadzone = prefs_.getInt("dz", DEFAULT_PWM_DEADZONE);
+        state_->maxPwm = constrain(prefs_.getInt("mpwm", DEFAULT_MAX_PWM), 60, MOTOR_PWM_MAX);
+        state_->drivePwm = constrain(prefs_.getInt("drv", DEFAULT_DRIVE_PWM), 10, 120);
         portEXIT_CRITICAL(mux_);
         prefs_.end();
 
-        WiFi.mode(WIFI_AP);
-        WiFi.softAP(WIFI_AP_SSID, WIFI_AP_PASS, 6, 0, 4);
-        WiFi.setSleep(false);
+        bool connectedSta = false;
+        if (WIFI_STA_SSID[0] != '\0') {
+            WiFi.mode(WIFI_STA);
+            WiFi.setHostname(WIFI_MDNS_HOST);
+            WiFi.begin(WIFI_STA_SSID, WIFI_STA_PASS);
+            Serial.printf("Menghubungkan ke Wi-Fi lokal '%s'...", WIFI_STA_SSID);
+            uint32_t startMs = millis();
+            while (WiFi.status() != WL_CONNECTED && (millis() - startMs) < 8000) {
+                delay(250);
+                Serial.print(".");
+            }
+            Serial.println();
+            if (WiFi.status() == WL_CONNECTED) {
+                connectedSta = true;
+                WiFi.setSleep(false);
+                if (MDNS.begin(WIFI_MDNS_HOST)) {
+                    MDNS.addService("http", "tcp", 80);
+                }
+                Serial.printf(
+                    "Wi-Fi STA terhubung! Buka http://%s atau http://%s.local\n",
+                    WiFi.localIP().toString().c_str(),
+                    WIFI_MDNS_HOST
+                );
+            } else {
+                Serial.println("Gagal konek Wi-Fi lokal (timeout 8 dtk), beralih ke mode AP cadangan...");
+                WiFi.disconnect(true);
+            }
+        }
+
+        if (!connectedSta) {
+            WiFi.mode(WIFI_AP);
+            WiFi.softAP(WIFI_AP_SSID, WIFI_AP_PASS, 6, 0, 4);
+            WiFi.setSleep(false);
+            Serial.printf("Wi-Fi AP aktif: SSID=%s | Buka http://192.168.4.1\n", WIFI_AP_SSID);
+        }
 
         server_.on("/", HTTP_GET, [this]() {
+            server_.sendHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+            server_.sendHeader("Pragma", "no-cache");
             server_.send_P(200, "text/html; charset=utf-8", INDEX_HTML);
         });
 
@@ -749,13 +1198,13 @@ private:
         snap = *state_;
         portEXIT_CRITICAL(mux_);
 
-        char buf[320];
+        char buf[384];
         snprintf(
             buf,
             sizeof(buf),
             "{\"pitch\":%.2f,\"raw\":%.2f,\"sp\":%.2f,\"pwmL\":%d,\"pwmR\":%d,"
             "\"encL\":%ld,\"encR\":%ld,\"fallen\":%s,\"armed\":%s,"
-            "\"kp\":%.2f,\"ki\":%.2f,\"kd\":%.2f,\"vkp\":%.4f,\"baseSp\":%.2f,\"dz\":%d}",
+            "\"kp\":%.2f,\"ki\":%.2f,\"kd\":%.2f,\"vkp\":%.4f,\"baseSp\":%.2f,\"dz\":%d,\"mpwm\":%d,\"drv\":%d}",
             snap.pitchDeg,
             snap.rawPitchDeg,
             snap.effectiveSetpointDeg,
@@ -770,7 +1219,9 @@ private:
             snap.kd,
             snap.velKp,
             snap.baseSetpointDeg,
-            snap.pwmDeadzone
+            snap.pwmDeadzone,
+            snap.maxPwm,
+            snap.drivePwm
         );
         server_.send(200, "application/json", buf);
     }
@@ -793,7 +1244,7 @@ private:
 
     void handleTune() {
         float kp, ki, kd, vkp, sp;
-        int dz;
+        int dz, mpwm, drv;
         portENTER_CRITICAL(mux_);
         if (server_.hasArg("kp")) state_->kp = constrain(server_.arg("kp").toFloat(), 0.0f, 120.0f);
         if (server_.hasArg("ki")) state_->ki = constrain(server_.arg("ki").toFloat(), 0.0f, 40.0f);
@@ -801,12 +1252,16 @@ private:
         if (server_.hasArg("vkp")) state_->velKp = constrain(server_.arg("vkp").toFloat(), 0.0f, 0.25f);
         if (server_.hasArg("sp")) state_->baseSetpointDeg = constrain(server_.arg("sp").toFloat(), -12.0f, 12.0f);
         if (server_.hasArg("dz")) state_->pwmDeadzone = constrain(server_.arg("dz").toInt(), 0, 120);
+        if (server_.hasArg("mpwm")) state_->maxPwm = constrain(server_.arg("mpwm").toInt(), 60, MOTOR_PWM_MAX);
+        if (server_.hasArg("drv")) state_->drivePwm = constrain(server_.arg("drv").toInt(), 10, 120);
         kp = state_->kp;
         ki = state_->ki;
         kd = state_->kd;
         vkp = state_->velKp;
         sp = state_->baseSetpointDeg;
         dz = state_->pwmDeadzone;
+        mpwm = state_->maxPwm;
+        drv = state_->drivePwm;
         portEXIT_CRITICAL(mux_);
 
         if (server_.hasArg("save") && server_.arg("save") == "1") {
@@ -817,6 +1272,8 @@ private:
             prefs_.putFloat("vkp", vkp);
             prefs_.putFloat("sp", sp);
             prefs_.putInt("dz", dz);
+            prefs_.putInt("mpwm", mpwm);
+            prefs_.putInt("drv", drv);
             prefs_.end();
         }
         server_.send(200, "application/json", "{\"ok\":true}");

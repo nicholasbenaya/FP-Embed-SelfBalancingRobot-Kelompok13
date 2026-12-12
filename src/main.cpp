@@ -13,7 +13,6 @@ portMUX_TYPE gStateMux = portMUX_INITIALIZER_UNLOCKED;
 
 constexpr uint32_t CONTROL_PERIOD_MS = 5;   // Loop kendali deterministik 200 Hz
 constexpr uint32_t DRIVE_TIMEOUT_MS  = 600; // Hentikan komando jalan jika sinyal Wi-Fi putus >600 ms
-constexpr float MAX_TILT_DRIVE_DEG   = 2.4f;
 constexpr float MAX_TURN_PWM         = 38.0f;
 
 void balanceControlTask(void* /*param*/) {
@@ -22,8 +21,9 @@ void balanceControlTask(void* /*param*/) {
     uint32_t uprightSinceMs = 0;
 
     float integralError = 0.0f;
-    float smoothedDriveDeg = 0.0f;
+    float smoothedCruisePwm = 0.0f;
     float filteredWheelVel = 0.0f;
+    float filteredPwm = 0.0f;
     int32_t prevAvgEnc = 0;
     bool isFallen = false;
 
@@ -46,7 +46,7 @@ void balanceControlTask(void* /*param*/) {
         motors.readEncoders(encL, encR);
 
         float kp, ki, kd, velKp, baseSp, cmdFwd, cmdTurn;
-        int deadzone;
+        int deadzone, maxPwm, drivePwm;
         bool armed, resetReq;
         uint32_t lastDriveMs;
 
@@ -57,6 +57,8 @@ void balanceControlTask(void* /*param*/) {
         velKp = gState.velKp;
         baseSp = gState.baseSetpointDeg;
         deadzone = gState.pwmDeadzone;
+        maxPwm = gState.maxPwm;
+        drivePwm = gState.drivePwm;
         armed = gState.armed;
         cmdFwd = gState.cmdForward;
         cmdTurn = gState.cmdTurn;
@@ -66,6 +68,7 @@ void balanceControlTask(void* /*param*/) {
         portEXIT_CRITICAL(&gStateMux);
 
         motors.setDeadzone(deadzone);
+        motors.setMaxPwm(maxPwm);
 
         if (resetReq) {
             integralError = 0.0f;
@@ -74,6 +77,8 @@ void balanceControlTask(void* /*param*/) {
             encR = 0;
             prevAvgEnc = 0;
             filteredWheelVel = 0.0f;
+            filteredPwm = 0.0f;
+            smoothedCruisePwm = 0.0f;
         }
 
         uint32_t nowMs = millis();
@@ -107,7 +112,8 @@ void balanceControlTask(void* /*param*/) {
         if (!armed || isFallen) {
             motors.stop();
             integralError = 0.0f;
-            smoothedDriveDeg = 0.0f;
+            smoothedCruisePwm = 0.0f;
+            filteredPwm = 0.0f;
 
             portENTER_CRITICAL(&gStateMux);
             gState.pitchDeg = pitch;
@@ -127,16 +133,21 @@ void balanceControlTask(void* /*param*/) {
         prevAvgEnc = avgEnc;
         filteredWheelVel = 0.85f * filteredWheelVel + 0.15f * rawWheelVel;
 
-        // Filter orde satu menghaluskan perubahan target sudut agar robot tidak tersentak saat tombol ditekan.
-        float targetDriveDeg = cmdFwd * MAX_TILT_DRIVE_DEG;
-        smoothedDriveDeg = 0.90f * smoothedDriveDeg + 0.10f * targetDriveDeg;
+        // Cruise control loop tertutup: Maju/Mundur mengatur target kecepatan PWM secara halus (~250 ms),
+        // sehingga saat berdiri diam rumusnya 100% identik dengan Rem Anti-Meluncur dan saat jalan tidak tersentak jatuh.
+        float targetCruisePwm = cmdFwd * static_cast<float>(drivePwm);
+        smoothedCruisePwm = 0.98f * smoothedCruisePwm + 0.02f * targetCruisePwm;
 
         float velTrimDeg = 0.0f;
-        if (fabsf(cmdFwd) < 0.05f && velKp > 0.0f) {
-            velTrimDeg = constrain(-velKp * filteredWheelVel, -3.0f, 3.0f);
+        float effVelKp = (velKp > 0.002f) ? velKp : ((fabsf(smoothedCruisePwm) > 1.0f) ? 0.015f : 0.0f);
+        if (effVelKp > 0.0f) {
+            float velError = (encL == 0 && encR == 0)
+                ? (filteredPwm - smoothedCruisePwm)
+                : (filteredWheelVel - smoothedCruisePwm * 4.0f);
+            velTrimDeg = constrain(-effVelKp * velError, -2.5f, 2.5f);
         }
 
-        float effectiveSetpoint = baseSp + smoothedDriveDeg + velTrimDeg;
+        float effectiveSetpoint = baseSp + velTrimDeg;
         float error = pitch - effectiveSetpoint;
 
         integralError += error * dt;
@@ -144,11 +155,14 @@ void balanceControlTask(void* /*param*/) {
 
         // Gunakan laju sudut langsung dari gyroscope bebas-bias untuk menghindari lonjakan turunan saat setpoint berubah.
         float pidOut = (kp * error) + (ki * integralError) + (kd * gyroRate);
+        // Tanda positif sesuai arah belok kiri/kanan aktual pada robot Kelompok 13.
         float turnOffset = cmdTurn * MAX_TURN_PWM;
 
-        int leftCmd  = constrain(static_cast<int>(lroundf(pidOut + turnOffset)), -MOTOR_PWM_MAX, MOTOR_PWM_MAX);
-        int rightCmd = constrain(static_cast<int>(lroundf(pidOut - turnOffset)), -MOTOR_PWM_MAX, MOTOR_PWM_MAX);
+        int leftCmd  = constrain(static_cast<int>(lroundf(pidOut + turnOffset)), -maxPwm, maxPwm);
+        int rightCmd = constrain(static_cast<int>(lroundf(pidOut - turnOffset)), -maxPwm, maxPwm);
         motors.drive(leftCmd, rightCmd, true);
+        float avgAppliedPwm = 0.5f * static_cast<float>(motors.lastLeftPwm() + motors.lastRightPwm());
+        filteredPwm = 0.96f * filteredPwm + 0.04f * avgAppliedPwm;
 
         portENTER_CRITICAL(&gStateMux);
         gState.pitchDeg = pitch;
@@ -186,7 +200,6 @@ void setup() {
     imu.calibrateGyro(400);
 
     remoteUi.begin(&gState, &gStateMux);
-    Serial.printf("Wi-Fi AP aktif: SSID=%s | Buka http://192.168.4.1 di browser HP\n", WIFI_AP_SSID);
 
     // Pisahkan loop kendali real-time di Core 1 agar trafik Wi-Fi pada Core 0 tidak menimbulkan jitter waktu.
     xTaskCreatePinnedToCore(balanceControlTask, "Balance200Hz", 6144, nullptr, 5, nullptr, 1);
